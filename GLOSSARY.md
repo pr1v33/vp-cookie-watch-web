@@ -8,6 +8,14 @@ Shows people which companies track them on each website, whatever they answered 
 The registrable domain the user is visiting (e.g. `lemonde.fr`); the unit of history and of complaints.
 _Avoid_: page, website, origin
 
+**Visit**:
+One continuous stay on a Site in one tab, from its first page opening until the tab leaves the Site or closes. Reloads and moving between pages of the Site stay in the same Visit; coming back later, or opening the Site in another tab, is a new one.
+_Avoid_: session, page view, page load
+
+**Partly Observed Visit**:
+A Visit that Cookie Watch did not watch from its start. It can show that tracking happened, never that it did not. Reloading the page starts a new Visit.
+_Avoid_: incomplete visit, unwatched page
+
 **Tracking Company**:
 An organization (e.g. Google, Meta) whose services observe the user on a Site.
 _Avoid_: tracker, vendor, third party

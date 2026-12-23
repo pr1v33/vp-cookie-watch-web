@@ -1,12 +1,15 @@
 main { max-width: 820px; margin: 0 auto; padding: 28px 24px 48px; }
 .controls { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 28px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 14px 0; }
-.grid label, .refusal label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-.grid input, .grid select, .refusal input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
-.refusal { border-top: 1px solid var(--line); padding: 10px 0; display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
-.refusal fieldset { border: 0; padding: 0; margin: 0; }
-.refusal legend { font-weight: 600; margin-bottom: 4px; }
-.refusal fieldset label { display: inline-flex; flex-direction: row; margin-right: 12px; color: var(--text); }
+.grid label, .statement label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.grid input, .grid select, .statement input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+.statement { border-top: 1px solid var(--line); padding: 10px 0; display: flex; flex-direction: column; gap: 10px; }
+.statement h3 { font-size: 14px; margin: 0; }
+.statement fieldset { border: 0; padding: 0; margin: 0; }
+.statement legend { font-size: 13px; margin-bottom: 4px; }
+.statement fieldset label { display: inline-flex; flex-direction: row; margin-right: 14px; color: var(--text); }
+.statement .when { max-width: 320px; }
+.statement .split { margin: 0; color: var(--text); }
 .buttons { display: flex; gap: 8px; margin: 14px 0; }
 aside { background: var(--orange-bg); border-radius: 8px; padding: 10px 14px; font-size: 13px; }
 aside h2 { font-size: 14px; margin-bottom: 4px; }

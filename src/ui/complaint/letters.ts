@@ -7,29 +7,42 @@ import type { JurisdictionId } from '../../storage/history';
 
 export type LetterLang = 'fr' | 'en';
 
+export type BannerSeen = 'yes' | 'no' | 'unknown';
+export type BannerChoice = 'refused-all' | 'refused-some' | 'accepted' | 'ignored';
+/** easy: a refuse button next to "accept"; settings-only: refusing needed the settings; none: no way to refuse. */
+export type RefuseOption = 'easy' | 'settings-only' | 'none';
+
+/** The Visit Statement: the user's own account of the cookie banner on a Site. */
+export interface VisitStatement {
+  banner: BannerSeen;
+  choice?: BannerChoice;
+  refuseOption?: RefuseOption;
+  /** Human-readable time of the choice, when the user gave one. */
+  choiceAt?: string;
+}
+
 export interface LetterInput {
   site: string;
-  /** The Refusal Statement: true = refused, false/null = not stated. */
-  refused: boolean | null;
-  /** Human-readable date of the refusal, when refused. */
-  refusedAt?: string;
+  statement: VisitStatement;
   name: string;
   email: string;
-  /** "Google (tracking cookie, receives data from your browser)", one per company. */
+  /** "Google (tracking cookie, data sent to its servers)", one per company. */
   companies: string[];
+  /** Companies seen before and after the user's choice, when a choice time is known. */
+  split?: { before: string[]; after: string[] };
   firstSeen: string;
   lastSeen: string;
   today: string;
 }
 
+/** A paragraph, or a bulleted list. */
+export type Block = string | string[];
+
 export interface Letter {
   /** "To the attention of …" line, above the subject. */
   recipient: string;
   subject: string;
-  paragraphs: string[];
-  /** Bullet list inserted after the paragraph at `listAfter`. */
-  list: string[];
-  listAfter: number;
+  body: Block[];
   closing: string[];
 }
 
@@ -39,148 +52,325 @@ export interface FilingGuide {
   steps: string[];
 }
 
-type Template = (i: LetterInput) => Letter;
+/** What happened on the Site, from the Visit Statement. */
+export type Situation = 'no-banner' | 'refused' | 'ignored' | 'accepted' | 'banner' | 'unknown';
 
-/** "Between X and Y", or "On X" when all the evidence is from one day. */
-const enPeriod = (i: LetterInput) => (i.firstSeen === i.lastSeen ? `On ${i.firstSeen}` : `Between ${i.firstSeen} and ${i.lastSeen}`);
-const frPeriod = (i: LetterInput) => (i.firstSeen === i.lastSeen ? `Le ${i.firstSeen}` : `Entre le ${i.firstSeen} et le ${i.lastSeen}`);
+export function situationOf(s: VisitStatement): Situation {
+  if (s.banner === 'no') return 'no-banner';
+  if (s.banner !== 'yes') return 'unknown';
+  if (s.choice === 'refused-all' || s.choice === 'refused-some') return 'refused';
+  if (s.choice === 'ignored') return 'ignored';
+  if (s.choice === 'accepted') return 'accepted';
+  return 'banner';
+}
 
-const signature = (i: LetterInput) => [i.name || '…', i.email].filter(Boolean);
+/** Whether the refusal was harder than accepting, per the Visit Statement. */
+const hardToRefuse = (s: VisitStatement) => s.banner === 'yes' && (s.refuseOption === 'settings-only' || s.refuseOption === 'none');
 
-// --- European Union / France ---------------------------------------------------------------------
+// --- Narrative, shared by every Jurisdiction in one language --------------------------------------
 
-const euFr: Template = (i) => ({
-  recipient: `À l'attention du délégué à la protection des données (DPO) de ${i.site}`,
-  subject: `Objet : traceurs déposés sur ${i.site}${i.refused ? ' malgré mon refus' : ''} – demande d'accès et d'effacement`,
-  paragraphs: [
-    `Madame, Monsieur,`,
-    i.refused
-      ? `Le ${i.refusedAt ?? i.firstSeen}, en visitant ${i.site}, j'ai refusé le dépôt de cookies et autres traceurs au moyen de votre bandeau de consentement. ${frPeriod(i)}, mon navigateur a pourtant enregistré l'activité des entreprises suivantes sur votre site (le détail figure en annexe) :`
-      : `${frPeriod(i)}, en visitant ${i.site}, mon navigateur a enregistré l'activité des entreprises suivantes sur votre site (le détail figure en annexe) :`,
-    `L'article 82 de la loi Informatique et Libertés, qui transpose l'article 5(3) de la directive 2002/58/CE (« ePrivacy »), exige mon consentement préalable avant toute lecture ou écriture d'informations sur mon terminal, sauf pour les traceurs strictement nécessaires au service. Ce consentement doit être libre, spécifique, éclairé et univoque (articles 4(11) et 7 du RGPD), et refuser doit être aussi simple qu'accepter.`,
-    `En conséquence, je vous demande :`,
-    `1. de m'indiquer la base légale de chacun de ces traitements et, le cas échéant, de cesser ceux qui reposent sur un consentement que je n'ai pas donné ;`,
-    `2. en application de l'article 15 du RGPD, de me communiquer les données me concernant collectées par ces traceurs, ainsi que leurs destinataires ;`,
-    `3. en application de l'article 17 du RGPD, d'effacer ces données et de demander leur effacement aux destinataires.`,
-    `Conformément à l'article 12(3) du RGPD, je vous remercie de me répondre dans un délai d'un mois. À défaut de réponse satisfaisante, je me réserve le droit de saisir la Commission nationale de l'informatique et des libertés (CNIL).`,
-  ],
-  list: i.companies,
-  listAfter: 1,
-  closing: [`Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.`, ...signature(i)],
-});
+interface Narrative {
+  period: (i: LetterInput) => string;
+  /** The opening sentence(s) describing what the user saw and did, or null when unknown. */
+  lead: (i: LetterInput, cookies: string) => string | null;
+  refuseOption: Record<'settings-only' | 'none', string>;
+  before: string;
+  after: Record<'refused' | 'ignored', string>;
+  /** Evidence introduction for the whole list. `lead` tells whether a lead sentence came first. */
+  all: (i: LetterInput, nevertheless: boolean, lead: boolean) => string;
+}
 
-const euEn: Template = (i) => ({
-  recipient: `For the attention of the Data Protection Officer of ${i.site}`,
-  subject: `Trackers on ${i.site}${i.refused ? ' despite my refusal' : ''}: access and erasure request`,
-  paragraphs: [
-    `Dear Sir or Madam,`,
-    i.refused
-      ? `On ${i.refusedAt ?? i.firstSeen}, while visiting ${i.site}, I refused cookies and other trackers through your consent banner. ${enPeriod(i)}, my browser nevertheless recorded the following companies operating on your site (details in the appendix):`
-      : `${enPeriod(i)}, while visiting ${i.site}, my browser recorded the following companies operating on your site (details in the appendix):`,
-    `Article 5(3) of Directive 2002/58/EC (ePrivacy), as transposed in national law, requires my prior consent before information is stored on or read from my device, except where strictly necessary for the service I requested. Consent must be freely given, specific, informed and unambiguous (GDPR Articles 4(11) and 7), and refusing must be as easy as accepting.`,
-    `I therefore ask you:`,
-    `1. to tell me the legal basis for each of these processing operations, and to stop any that rely on consent I did not give;`,
-    `2. under GDPR Article 15, to provide the personal data about me collected through these trackers, and its recipients;`,
-    `3. under GDPR Article 17, to erase this data and ask its recipients to erase it.`,
-    `Under GDPR Article 12(3), please reply within one month. Without a satisfactory reply, I reserve the right to lodge a complaint with the competent data protection authority.`,
-  ],
-  list: i.companies,
-  listAfter: 1,
-  closing: [`Yours faithfully,`, ...signature(i)],
-});
-
-// --- Québec (Loi 25) ------------------------------------------------------------------------------
-
-const qcFr: Template = (i) => ({
-  recipient: `À l'attention de la personne responsable de la protection des renseignements personnels de ${i.site}`,
-  subject: `Objet : technologies de suivi sur ${i.site}${i.refused ? ' malgré mon refus' : ''} – demande d'accès`,
-  paragraphs: [
-    `Madame, Monsieur,`,
-    i.refused
-      ? `Le ${i.refusedAt ?? i.firstSeen}, en visitant ${i.site}, j'ai refusé les témoins (cookies) et autres technologies de suivi au moyen de votre bandeau de consentement. ${frPeriod(i)}, mon navigateur a pourtant enregistré l'activité des entreprises suivantes sur votre site (le détail figure en annexe) :`
-      : `${frPeriod(i)}, en visitant ${i.site}, mon navigateur a enregistré l'activité des entreprises suivantes sur votre site (le détail figure en annexe) :`,
-    `L'article 8.1 de la Loi sur la protection des renseignements personnels dans le secteur privé (RLRQ, c. P-39.1) exige que les fonctions permettant de m'identifier, de me localiser ou d'effectuer mon profilage soient désactivées par défaut, et que je sois informé de leur recours. L'article 14 exige que mon consentement soit manifeste, libre, éclairé et donné à des fins spécifiques.`,
-    `Par conséquent, je vous demande :`,
-    `1. de m'expliquer à quelles fins ces technologies sont utilisées et pourquoi elles étaient actives, et de les désactiver si elles reposent sur un consentement que je n'ai pas donné ;`,
-    `2. en vertu de l'article 27 de la Loi, de me communiquer les renseignements personnels me concernant recueillis par ces technologies, ainsi que les tiers à qui ils ont été communiqués ;`,
-    `3. de détruire ces renseignements s'ils ont été recueillis sans mon consentement.`,
-    `Conformément à l'article 32 de la Loi, je vous remercie de me répondre dans un délai de 30 jours. À défaut de réponse satisfaisante, je me réserve le droit de porter plainte auprès de la Commission d'accès à l'information du Québec.`,
-  ],
-  list: i.companies,
-  listAfter: 1,
-  closing: [`En attente de vos nouvelles, veuillez agréer, Madame, Monsieur, mes salutations distinguées.`, ...signature(i)],
-});
-
-const qcEn: Template = (i) => ({
-  recipient: `For the attention of the person in charge of the protection of personal information of ${i.site}`,
-  subject: `Tracking technologies on ${i.site}${i.refused ? ' despite my refusal' : ''}: access request`,
-  paragraphs: [
-    `Dear Sir or Madam,`,
-    i.refused
-      ? `On ${i.refusedAt ?? i.firstSeen}, while visiting ${i.site}, I refused cookies and other tracking technologies through your consent banner. ${enPeriod(i)}, my browser nevertheless recorded the following companies operating on your site (details in the appendix):`
-      : `${enPeriod(i)}, while visiting ${i.site}, my browser recorded the following companies operating on your site (details in the appendix):`,
-    `Section 8.1 of Québec's Act respecting the protection of personal information in the private sector (CQLR, c. P-39.1) requires that functions allowing me to be identified, located or profiled be deactivated by default, and that I be informed of their use. Section 14 requires my consent to be manifest, free, enlightened and given for specific purposes.`,
-    `I therefore ask you:`,
-    `1. to explain the purposes of these technologies and why they were active, and to deactivate any that rely on consent I did not give;`,
-    `2. under section 27 of the Act, to provide the personal information about me collected through these technologies, and the third parties it was communicated to;`,
-    `3. to destroy this information if it was collected without my consent.`,
-    `Under section 32 of the Act, please reply within 30 days. Without a satisfactory reply, I reserve the right to file a complaint with the Commission d'accès à l'information du Québec.`,
-  ],
-  list: i.companies,
-  listAfter: 1,
-  closing: [`Sincerely,`, ...signature(i)],
-});
-
-// --- Canada (PIPEDA) -----------------------------------------------------------------------------
-
-const caEn: Template = (i) => ({
-  recipient: `For the attention of the Privacy Officer of ${i.site}`,
-  subject: `Tracking on ${i.site}${i.refused ? ' despite my refusal' : ''}: access request under PIPEDA`,
-  paragraphs: [
-    `Dear Sir or Madam,`,
-    i.refused
-      ? `On ${i.refusedAt ?? i.firstSeen}, while visiting ${i.site}, I refused cookies and other trackers through your consent banner. ${enPeriod(i)}, my browser nevertheless recorded the following companies operating on your site (details in the appendix):`
-      : `${enPeriod(i)}, while visiting ${i.site}, my browser recorded the following companies operating on your site (details in the appendix):`,
-    `Under the Personal Information Protection and Electronic Documents Act (PIPEDA), Schedule 1, Principle 4.3, my knowledge and consent are required to collect, use or disclose my personal information, and section 6.1 requires that I understand what I am consenting to. Sharing my browsing activity with advertising and analytics companies after I refused does not meet that standard.`,
-    `I therefore ask you:`,
-    `1. to explain the purposes of this tracking and to stop any that relies on consent I did not give;`,
-    `2. under Principle 4.9, to provide the personal information about me collected through these trackers, and the organizations it was disclosed to;`,
-    `3. to delete this information if it was collected without my consent.`,
-    `Under section 8(3) of PIPEDA, please reply within 30 days. Without a satisfactory reply, I reserve the right to file a complaint with the Office of the Privacy Commissioner of Canada.`,
-  ],
-  list: i.companies,
-  listAfter: 1,
-  closing: [`Sincerely,`, ...signature(i)],
-});
-
-const caFr: Template = (i) => ({
-  recipient: `À l'attention de la personne responsable de la protection de la vie privée de ${i.site}`,
-  subject: `Objet : pistage sur ${i.site}${i.refused ? ' malgré mon refus' : ''} – demande d'accès en vertu de la LPRPDE`,
-  paragraphs: [
-    `Madame, Monsieur,`,
-    i.refused
-      ? `Le ${i.refusedAt ?? i.firstSeen}, en visitant ${i.site}, j'ai refusé les témoins (cookies) et autres traceurs au moyen de votre bandeau de consentement. ${frPeriod(i)}, mon navigateur a pourtant enregistré l'activité des entreprises suivantes sur votre site (le détail figure en annexe) :`
-      : `${frPeriod(i)}, en visitant ${i.site}, mon navigateur a enregistré l'activité des entreprises suivantes sur votre site (le détail figure en annexe) :`,
-    `Selon la Loi sur la protection des renseignements personnels et les documents électroniques (LPRPDE), annexe 1, principe 4.3, toute collecte, utilisation ou communication de mes renseignements personnels exige que j'en sois informé et que j'y consente; l'article 6.1 exige en outre que je comprenne ce à quoi je consens. Communiquer ma navigation à des entreprises de publicité et d'analyse après mon refus ne respecte pas cette exigence.`,
-    `Par conséquent, je vous demande :`,
-    `1. de m'expliquer les fins de ce pistage et de cesser celui qui repose sur un consentement que je n'ai pas donné;`,
-    `2. en vertu du principe 4.9, de me communiquer les renseignements personnels me concernant recueillis par ces traceurs, ainsi que les organisations à qui ils ont été communiqués;`,
-    `3. de supprimer ces renseignements s'ils ont été recueillis sans mon consentement.`,
-    `Conformément au paragraphe 8(3) de la LPRPDE, je vous remercie de me répondre dans un délai de 30 jours. À défaut de réponse satisfaisante, je me réserve le droit de porter plainte auprès du Commissariat à la protection de la vie privée du Canada.`,
-  ],
-  list: i.companies,
-  listAfter: 1,
-  closing: [`En attente de vos nouvelles, veuillez agréer, Madame, Monsieur, mes salutations distinguées.`, ...signature(i)],
-});
-
-const TEMPLATES: Record<JurisdictionId, Record<LetterLang, Template>> = {
-  'eu-gdpr': { fr: euFr, en: euEn },
-  'qc-loi25': { fr: qcFr, en: qcEn },
-  'ca-pipeda': { fr: caFr, en: caEn },
+const en: Narrative = {
+  period: (i) => (i.firstSeen === i.lastSeen ? `On ${i.firstSeen}` : `Between ${i.firstSeen} and ${i.lastSeen}`),
+  lead: (i, cookies) => {
+    const when = i.statement.choiceAt ? `On ${i.statement.choiceAt}` : en.period(i);
+    switch (situationOf(i.statement)) {
+      case 'no-banner':
+        return `${en.period(i)}, while visiting ${i.site}, I was shown no cookie banner, notice or setting that let me choose whether to be tracked.`;
+      case 'refused':
+        return i.statement.choice === 'refused-some'
+          ? `${when}, while visiting ${i.site}, I refused all non-essential ${cookies} by customizing my choices in your consent banner.`
+          : `${when}, while visiting ${i.site}, I refused all ${cookies} through your consent banner.`;
+      case 'ignored':
+        return `${when}, while visiting ${i.site}, your consent banner was displayed; I closed or ignored it without accepting anything.`;
+      case 'accepted':
+        return `${when}, while visiting ${i.site}, I accepted ${cookies} through your consent banner. I am now withdrawing that consent.`;
+      case 'banner':
+        return `${en.period(i)}, while visiting ${i.site}, your consent banner was displayed.`;
+      default:
+        return null;
+    }
+  },
+  refuseOption: {
+    'settings-only': 'The banner offered to accept everything in one click, but no equally simple way to refuse: refusing required going through the settings.',
+    none: 'The banner offered no way to refuse.',
+  },
+  before: 'Before I had made any choice, my browser recorded the following companies operating on your site (details in the appendix):',
+  after: {
+    refused: 'After my refusal, my browser nevertheless recorded the following companies:',
+    ignored: 'After I closed the banner without consenting, my browser recorded the following companies:',
+  },
+  all: (i, nevertheless, lead) =>
+    lead
+      ? `${nevertheless ? 'My browser nevertheless' : 'My browser'} recorded the following companies operating on your site (details in the appendix):`
+      : `${en.period(i)}, while visiting ${i.site}, my browser recorded the following companies operating on your site (details in the appendix):`,
 };
 
-export function buildLetter(jurisdiction: JurisdictionId, lang: LetterLang, input: LetterInput): Letter {
-  return TEMPLATES[jurisdiction][lang](input);
+const fr: Narrative = {
+  period: (i) => (i.firstSeen === i.lastSeen ? `Le ${i.firstSeen}` : `Entre le ${i.firstSeen} et le ${i.lastSeen}`),
+  lead: (i, cookies) => {
+    const when = i.statement.choiceAt ? `Le ${i.statement.choiceAt}` : fr.period(i);
+    switch (situationOf(i.statement)) {
+      case 'no-banner':
+        return `${fr.period(i)}, en visitant ${i.site}, aucun bandeau, avis ni paramètre ne m'a permis de choisir si je voulais être suivi.`;
+      case 'refused':
+        return i.statement.choice === 'refused-some'
+          ? `${when}, en visitant ${i.site}, j'ai refusé tous les ${cookies} non nécessaires en personnalisant mes choix dans votre bandeau de consentement.`
+          : `${when}, en visitant ${i.site}, j'ai refusé tous les ${cookies} au moyen de votre bandeau de consentement.`;
+      case 'ignored':
+        return `${when}, en visitant ${i.site}, votre bandeau de consentement s'est affiché ; je l'ai fermé ou ignoré sans rien accepter.`;
+      case 'accepted':
+        return `${when}, en visitant ${i.site}, j'ai accepté les ${cookies} au moyen de votre bandeau de consentement. Je retire aujourd'hui ce consentement.`;
+      case 'banner':
+        return `${fr.period(i)}, en visitant ${i.site}, votre bandeau de consentement s'est affiché.`;
+      default:
+        return null;
+    }
+  },
+  refuseOption: {
+    'settings-only': "Ce bandeau permettait de tout accepter en un clic, mais n'offrait aucun moyen aussi simple de refuser : il fallait passer par les paramètres.",
+    none: "Ce bandeau n'offrait aucun moyen de refuser.",
+  },
+  before: "Avant même que je fasse un choix, mon navigateur a enregistré l'activité des entreprises suivantes sur votre site (le détail figure en annexe) :",
+  after: {
+    refused: "Après mon refus, mon navigateur a pourtant enregistré l'activité des entreprises suivantes :",
+    ignored: "Après la fermeture du bandeau sans consentement de ma part, mon navigateur a enregistré l'activité des entreprises suivantes :",
+  },
+  all: (i, nevertheless, lead) =>
+    lead
+      ? `Mon navigateur a ${nevertheless ? 'pourtant ' : ''}enregistré l'activité des entreprises suivantes sur votre site (le détail figure en annexe) :`
+      : `${fr.period(i)}, en visitant ${i.site}, mon navigateur a enregistré l'activité des entreprises suivantes sur votre site (le détail figure en annexe) :`,
+};
+
+// --- Law, per Jurisdiction and language -----------------------------------------------------------
+
+interface Law {
+  recipient: (site: string) => string;
+  /** Subject: `${topic} ${site}${suffix}${sep}${request}`. */
+  topic: string;
+  sep: string;
+  request: string;
+  withdrawal: string;
+  suffix: Partial<Record<Situation, string>>;
+  cookies: string;
+  /** The law paragraph, then a sentence for the situation and one for a banner that made refusing hard. */
+  law: string;
+  extra: Partial<Record<Situation, string>>;
+  hardToRefuse: string;
+  intro: string;
+  asks: [string, string, string];
+  withdrawAsk: string;
+  deadline: string;
+  closing: string;
+}
+
+const EN_SUFFIX = { refused: ' despite my refusal', 'no-banner': ' without any choice offered', ignored: ' without my consent' };
+const FR_SUFFIX = { refused: ' malgré mon refus', 'no-banner': ' sans possibilité de choix', ignored: ' sans mon consentement' };
+
+const LAWS: Record<JurisdictionId, Record<LetterLang, Law>> = {
+  'eu-gdpr': {
+    fr: {
+      recipient: (site) => `À l'attention du délégué à la protection des données (DPO) de ${site}`,
+      topic: 'Objet : traceurs déposés sur',
+      sep: ' – ',
+      request: "demande d'accès et d'effacement",
+      withdrawal: 'retrait de mon consentement, ',
+      suffix: FR_SUFFIX,
+      cookies: 'cookies et autres traceurs',
+      law: "L'article 82 de la loi Informatique et Libertés, qui transpose l'article 5(3) de la directive 2002/58/CE (« ePrivacy »), exige mon consentement préalable avant toute lecture ou écriture d'informations sur mon terminal, sauf pour les traceurs strictement nécessaires au service. Ce consentement doit être libre, spécifique, éclairé et univoque (articles 4(11) et 7 du RGPD), et refuser doit être aussi simple qu'accepter.",
+      extra: {
+        ignored: "Fermer ou ignorer un bandeau ne vaut pas consentement : le silence ou l'inactivité ne peuvent constituer un consentement (considérant 32 du RGPD).",
+        accepted: "L'article 7(3) du RGPD me permet de retirer mon consentement à tout moment, aussi simplement que je l'ai donné.",
+      },
+      hardToRefuse: "Un bandeau qui ne permet pas de refuser aussi simplement que d'accepter ne respecte pas cette exigence (voir la recommandation « cookies et autres traceurs » de la CNIL du 17 septembre 2020).",
+      intro: 'En conséquence, je vous demande :',
+      asks: [
+        "1. de m'indiquer la base légale de chacun de ces traitements et, le cas échéant, de cesser ceux qui reposent sur un consentement que je n'ai pas donné ;",
+        "2. en application de l'article 15 du RGPD, de me communiquer les données me concernant collectées par ces traceurs, ainsi que leurs destinataires ;",
+        "3. en application de l'article 17 du RGPD, d'effacer ces données et de demander leur effacement aux destinataires.",
+      ],
+      withdrawAsk: '1. de prendre acte du retrait de mon consentement et de cesser ces traitements ;',
+      deadline: "Conformément à l'article 12(3) du RGPD, je vous remercie de me répondre dans un délai d'un mois. À défaut de réponse satisfaisante, je me réserve le droit de saisir la Commission nationale de l'informatique et des libertés (CNIL).",
+      closing: "Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.",
+    },
+    en: {
+      recipient: (site) => `For the attention of the Data Protection Officer of ${site}`,
+      topic: 'Trackers on',
+      sep: ': ',
+      request: 'access and erasure request',
+      withdrawal: 'withdrawal of consent, ',
+      suffix: EN_SUFFIX,
+      cookies: 'cookies and other trackers',
+      law: 'Article 5(3) of Directive 2002/58/EC (ePrivacy), as transposed in national law, requires my prior consent before information is stored on or read from my device, except where strictly necessary for the service I requested. Consent must be freely given, specific, informed and unambiguous (GDPR Articles 4(11) and 7), and refusing must be as easy as accepting.',
+      extra: {
+        ignored: 'Closing or ignoring a banner is not consent: silence or inactivity does not constitute consent (GDPR Recital 32).',
+        accepted: 'Under GDPR Article 7(3), I may withdraw my consent at any time, as easily as I gave it.',
+      },
+      hardToRefuse: 'A banner that does not let me refuse as simply as I can accept does not meet this requirement (see the EDPB Cookie Banner Taskforce report of January 2023).',
+      intro: 'I therefore ask you:',
+      asks: [
+        '1. to tell me the legal basis for each of these processing operations, and to stop any that rely on consent I did not give;',
+        '2. under GDPR Article 15, to provide the personal data about me collected through these trackers, and its recipients;',
+        '3. under GDPR Article 17, to erase this data and ask its recipients to erase it.',
+      ],
+      withdrawAsk: '1. to take note that I withdraw my consent, and to stop these processing operations;',
+      deadline: 'Under GDPR Article 12(3), please reply within one month. Without a satisfactory reply, I reserve the right to lodge a complaint with the competent data protection authority.',
+      closing: 'Yours faithfully,',
+    },
+  },
+  'qc-loi25': {
+    fr: {
+      recipient: (site) => `À l'attention de la personne responsable de la protection des renseignements personnels de ${site}`,
+      topic: 'Objet : technologies de suivi sur',
+      sep: ' – ',
+      request: "demande d'accès",
+      withdrawal: 'retrait de mon consentement et ',
+      suffix: FR_SUFFIX,
+      cookies: 'témoins (cookies) et autres technologies de suivi',
+      law: "L'article 8.1 de la Loi sur la protection des renseignements personnels dans le secteur privé (RLRQ, c. P-39.1) exige que je sois informé au préalable du recours à une technologie permettant de m'identifier, de me localiser ou d'effectuer mon profilage, ainsi que des moyens offerts pour activer ces fonctions, qui doivent donc être désactivées par défaut. L'article 14 exige que mon consentement soit manifeste, libre, éclairé et donné à des fins spécifiques.",
+      extra: {
+        'no-banner': "Or aucune information ni aucun moyen d'activer ou de refuser ces fonctions ne m'a été présenté, et elles étaient actives dès mon arrivée.",
+        ignored: 'Fermer un bandeau sans rien accepter ne constitue pas un consentement manifeste.',
+      },
+      hardToRefuse: "Un consentement n'est pas libre lorsque refuser est plus difficile qu'accepter.",
+      intro: 'Par conséquent, je vous demande :',
+      asks: [
+        "1. de m'expliquer à quelles fins ces technologies sont utilisées et pourquoi elles étaient actives, et de les désactiver si elles reposent sur un consentement que je n'ai pas donné ;",
+        "2. en vertu de l'article 27 de la Loi, de me communiquer les renseignements personnels me concernant recueillis par ces technologies, ainsi que les tiers à qui ils ont été communiqués ;",
+        '3. de détruire ces renseignements s’ils ont été recueillis sans mon consentement.',
+      ],
+      withdrawAsk: '1. de prendre acte du retrait de mon consentement et de désactiver ces technologies ;',
+      deadline: "Conformément à l'article 32 de la Loi, je vous remercie de me répondre dans un délai de 30 jours. À défaut de réponse satisfaisante, je me réserve le droit de porter plainte auprès de la Commission d'accès à l'information du Québec.",
+      closing: 'En attente de vos nouvelles, veuillez agréer, Madame, Monsieur, mes salutations distinguées.',
+    },
+    en: {
+      recipient: (site) => `For the attention of the person in charge of the protection of personal information of ${site}`,
+      topic: 'Tracking technologies on',
+      sep: ': ',
+      request: 'access request',
+      withdrawal: 'withdrawal of consent and ',
+      suffix: EN_SUFFIX,
+      cookies: 'cookies and other tracking technologies',
+      law: "Section 8.1 of Québec's Act respecting the protection of personal information in the private sector (CQLR, c. P-39.1) requires that I be informed beforehand of the use of any technology allowing me to be identified, located or profiled, and of the means offered to activate those functions, which must therefore be deactivated by default. Section 14 requires my consent to be manifest, free, enlightened and given for specific purposes.",
+      extra: {
+        'no-banner': 'Yet no information, and no means to activate or refuse these functions, was presented to me, and they were active as soon as I arrived.',
+        ignored: 'Closing a banner without accepting anything is not manifest consent.',
+      },
+      hardToRefuse: 'Consent is not free when refusing is harder than accepting.',
+      intro: 'I therefore ask you:',
+      asks: [
+        '1. to explain the purposes of these technologies and why they were active, and to deactivate any that rely on consent I did not give;',
+        '2. under section 27 of the Act, to provide the personal information about me collected through these technologies, and the third parties it was communicated to;',
+        '3. to destroy this information if it was collected without my consent.',
+      ],
+      withdrawAsk: '1. to take note that I withdraw my consent, and to deactivate these technologies;',
+      deadline: "Under section 32 of the Act, please reply within 30 days. Without a satisfactory reply, I reserve the right to file a complaint with the Commission d'accès à l'information du Québec.",
+      closing: 'Sincerely,',
+    },
+  },
+  'ca-pipeda': {
+    fr: {
+      recipient: (site) => `À l'attention de la personne responsable de la protection de la vie privée de ${site}`,
+      topic: 'Objet : pistage sur',
+      sep: ' – ',
+      request: "demande d'accès en vertu de la LPRPDE",
+      withdrawal: 'retrait de mon consentement et ',
+      suffix: FR_SUFFIX,
+      cookies: 'témoins (cookies) et autres traceurs',
+      law: "Selon la Loi sur la protection des renseignements personnels et les documents électroniques (LPRPDE), annexe 1, principe 4.3, toute collecte, utilisation ou communication de mes renseignements personnels exige que j'en sois informé et que j'y consente; l'article 6.1 exige en outre que je comprenne ce à quoi je consens.",
+      extra: {
+        refused: "Communiquer ma navigation à des entreprises de publicité et d'analyse après mon refus ne respecte pas cette exigence.",
+        'no-banner': "Les lignes directrices du Commissariat sur la publicité comportementale en ligne n'admettent un consentement implicite (option de retrait) que si la personne en est clairement informée dès son arrivée et peut facilement refuser; je n'ai eu ni l'un ni l'autre.",
+        ignored: "Fermer un bandeau sans rien accepter ne constitue pas un consentement valable.",
+        accepted: 'Le principe 4.3.8 me permet de retirer mon consentement en tout temps.',
+        unknown: "Communiquer ma navigation à des entreprises de publicité et d'analyse exige ce consentement.",
+        banner: "Communiquer ma navigation à des entreprises de publicité et d'analyse exige ce consentement.",
+      },
+      hardToRefuse: "Les Lignes directrices pour l'obtention d'un consentement valable du Commissariat demandent d'offrir à la personne une option claire de dire « oui » ou « non ».",
+      intro: 'Par conséquent, je vous demande :',
+      asks: [
+        "1. de m'expliquer les fins de ce pistage et de cesser celui qui repose sur un consentement que je n'ai pas donné;",
+        "2. en vertu du principe 4.9, de me communiquer les renseignements personnels me concernant recueillis par ces traceurs, ainsi que les organisations à qui ils ont été communiqués;",
+        '3. de supprimer ces renseignements s’ils ont été recueillis sans mon consentement.',
+      ],
+      withdrawAsk: '1. de prendre acte du retrait de mon consentement et de cesser ce pistage;',
+      deadline: 'Conformément au paragraphe 8(3) de la LPRPDE, je vous remercie de me répondre dans un délai de 30 jours. À défaut de réponse satisfaisante, je me réserve le droit de porter plainte auprès du Commissariat à la protection de la vie privée du Canada.',
+      closing: 'En attente de vos nouvelles, veuillez agréer, Madame, Monsieur, mes salutations distinguées.',
+    },
+    en: {
+      recipient: (site) => `For the attention of the Privacy Officer of ${site}`,
+      topic: 'Tracking on',
+      sep: ': ',
+      request: 'access request under PIPEDA',
+      withdrawal: 'withdrawal of consent and ',
+      suffix: EN_SUFFIX,
+      cookies: 'cookies and other trackers',
+      law: 'Under the Personal Information Protection and Electronic Documents Act (PIPEDA), Schedule 1, Principle 4.3, my knowledge and consent are required to collect, use or disclose my personal information, and section 6.1 requires that I understand what I am consenting to.',
+      extra: {
+        refused: 'Sharing my browsing activity with advertising and analytics companies after I refused does not meet that standard.',
+        'no-banner': "The Office of the Privacy Commissioner's guidelines on online behavioural advertising accept opt-out consent only if individuals are clearly informed when they arrive and can easily decline; I was given neither.",
+        ignored: 'Closing a banner without accepting anything does not give meaningful consent.',
+        accepted: 'Principle 4.3.8 allows me to withdraw my consent at any time.',
+        unknown: 'Sharing my browsing activity with advertising and analytics companies requires that consent.',
+        banner: 'Sharing my browsing activity with advertising and analytics companies requires that consent.',
+      },
+      hardToRefuse: "The Office of the Privacy Commissioner's Guidelines for obtaining meaningful consent call for giving individuals clear options to say yes or no.",
+      intro: 'I therefore ask you:',
+      asks: [
+        '1. to explain the purposes of this tracking and to stop any that relies on consent I did not give;',
+        '2. under Principle 4.9, to provide the personal information about me collected through these trackers, and the organizations it was disclosed to;',
+        '3. to delete this information if it was collected without my consent.',
+      ],
+      withdrawAsk: '1. to take note that I withdraw my consent, and to stop this tracking;',
+      deadline: 'Under section 8(3) of PIPEDA, please reply within 30 days. Without a satisfactory reply, I reserve the right to file a complaint with the Office of the Privacy Commissioner of Canada.',
+      closing: 'Sincerely,',
+    },
+  },
+};
+
+const NARRATIVES: Record<LetterLang, Narrative> = { en, fr };
+
+export function buildLetter(jurisdiction: JurisdictionId, lang: LetterLang, i: LetterInput): Letter {
+  const law = LAWS[jurisdiction][lang];
+  const n = NARRATIVES[lang];
+  const situation = situationOf(i.statement);
+  const accepted = situation === 'accepted';
+  const body: Block[] = [lang === 'fr' ? 'Madame, Monsieur,' : 'Dear Sir or Madam,'];
+
+  const lead = n.lead(i, law.cookies);
+  const opening = [lead, hardToRefuse(i.statement) && n.refuseOption[i.statement.refuseOption as 'settings-only' | 'none']].filter(Boolean).join(' ');
+  if (opening) body.push(opening);
+
+  // Before / after the choice, when the user gave its time and there is something to contrast.
+  const afterKey = situation === 'refused' || situation === 'ignored' ? situation : null;
+  const split = i.split && afterKey && (i.split.before.length > 0 || i.split.after.length > 0) ? i.split : null;
+  if (split && afterKey) {
+    if (split.before.length) body.push(n.before, split.before);
+    if (split.after.length) body.push(n.after[afterKey], split.after);
+  } else {
+    const nevertheless = situation === 'refused' || situation === 'ignored' || situation === 'no-banner';
+    body.push(n.all(i, nevertheless, !!lead), i.companies);
+  }
+
+  body.push([law.law, law.extra[situation], hardToRefuse(i.statement) && law.hardToRefuse].filter(Boolean).join(' '));
+  body.push(law.intro, accepted ? law.withdrawAsk : law.asks[0], law.asks[1], law.asks[2], law.deadline);
+
+  return {
+    recipient: law.recipient(i.site),
+    subject: `${law.topic} ${i.site}${law.suffix[situation] ?? ''}${law.sep}${accepted ? law.withdrawal : ''}${law.request}`,
+    body,
+    closing: [law.closing, ...[i.name || '…', i.email].filter(Boolean)],
+  };
 }
 
 /** BCP 47 tag for dates and the document language: France French for the EU, Canadian French otherwise. */

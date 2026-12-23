@@ -34,8 +34,9 @@ _Avoid_: score, rating
 
 ## Complaining
 
-**Refusal Statement**:
-The user's own declaration that they refused cookies on a Site, and when.
+**Visit Statement**:
+The user's own account of the cookie banner on a Site: whether one was shown, what they chose, whether refusing was as easy as accepting, and when they chose. Splits the Findings into before and after the choice.
+_Avoid_: refusal statement, consent statement
 
 **Jurisdiction**:
 The legal framework a complaint is made under (EU GDPR, Québec Loi 25, Canada PIPEDA).

@@ -146,17 +146,8 @@
   "yourEmail": {
     "message": "Votre courriel (pour la réponse)"
   },
-  "refusedQuestion": {
-    "message": "Avez-vous refusé les cookies sur $1 ?"
-  },
   "yes": {
     "message": "Oui"
-  },
-  "no": {
-    "message": "Non / je ne sais pas"
-  },
-  "refusedAt": {
-    "message": "Quand (environ) ?"
   },
   "print": {
     "message": "Imprimer / enregistrer en PDF"
@@ -193,5 +184,50 @@
   },
   "colCount": {
     "message": "Nombre"
+  },
+  "bannerQuestion": {
+    "message": "Lors de votre visite sur $1, un bandeau de cookies ou un autre moyen de choisir est-il apparu ?"
+  },
+  "bannerNo": {
+    "message": "Non, rien ne me permettait de choisir"
+  },
+  "dontRemember": {
+    "message": "Je ne m'en souviens pas"
+  },
+  "choiceQuestion": {
+    "message": "Qu'avez-vous fait ?"
+  },
+  "choiceRefusedAll": {
+    "message": "J'ai tout refusé"
+  },
+  "choiceRefusedSome": {
+    "message": "J'ai refusé les non nécessaires (personnalisé)"
+  },
+  "choiceIgnored": {
+    "message": "Je l'ai fermé ou ignoré sans accepter"
+  },
+  "choiceAccepted": {
+    "message": "J'ai accepté (et je retire maintenant mon consentement)"
+  },
+  "refuseQuestion": {
+    "message": "Pouviez-vous refuser aussi facilement qu'accepter ?"
+  },
+  "refuseEasy": {
+    "message": "Oui, un bouton « refuser » à côté de « accepter »"
+  },
+  "refuseSettings": {
+    "message": "Seulement en passant par les paramètres"
+  },
+  "refuseNone": {
+    "message": "Il n'y avait aucun moyen de refuser"
+  },
+  "choiceAt": {
+    "message": "Quand avez-vous fait ce choix ? (facultatif)"
+  },
+  "choiceAtHint": {
+    "message": "Avec une heure, la lettre distingue ce qui a été enregistré avant et après votre choix. Laissez vide en cas de doute."
+  },
+  "splitSummary": {
+    "message": "Entreprises enregistrées avant votre choix : $1. Après : $2."
   }
 }

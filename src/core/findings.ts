@@ -37,3 +37,20 @@ export function mergeFindings(a: Finding[], b: Finding[]): Finding[] {
   }
   return [...byKey.values()];
 }
+
+/** When a Finding was seen relative to the user's banner choice. */
+export type Moment = 'before' | 'after' | 'both';
+
+export function momentOf(f: Finding, choiceAt: number): Moment {
+  if (f.lastSeen < choiceAt) return 'before';
+  if (f.firstSeen >= choiceAt) return 'after';
+  return 'both';
+}
+
+/** Findings seen before the user's choice, and findings seen after it (a Finding seen on both sides is in both). */
+export function splitAtChoice(findings: Finding[], choiceAt: number): { before: Finding[]; after: Finding[] } {
+  return {
+    before: findings.filter((f) => momentOf(f, choiceAt) !== 'after'),
+    after: findings.filter((f) => momentOf(f, choiceAt) !== 'before'),
+  };
+}

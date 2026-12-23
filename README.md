@@ -17,7 +17,7 @@ Cookie banners promise a choice, but a "Reject all" click often changes nothing.
 
 A company is **tracking you** (red) when there is proof it can recognize you: an identifier cookie it sets or receives, an identifier in a request (Google Analytics client id, Meta `fbp`...), a consent signal saying you agreed (Google Consent Mode, IAB TCF), or fingerprinting (canvas, WebGL, audio, fonts). A request alone, such as loading an ad or analytics script, only shows the company was contacted: it **may be tracking you** (orange). Cookie banners themselves (Didomi, OneTrust, Cookiebot...), CDNs, payments and logins are ignored.
 
-It never blocks anything and never sends data anywhere; the tracker list is bundled. It does not try to detect your banner choice ([ADR 0001](docs/adr/0001-no-refusal-detection.md)): you state that you refused when you build a complaint.
+It never blocks anything and never sends data anywhere; the tracker list is bundled. It does not try to detect your banner choice ([ADR 0001](docs/adr/0001-no-refusal-detection.md)): when you build a complaint, you say whether there was a banner, what you chose and when, and the letter separates what happened before and after your choice.
 
 ## Try it
 

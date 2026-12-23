@@ -152,9 +152,31 @@ async function main() {
     const kit = await context.newPage();
     await kit.goto(`chrome-extension://${extId}/src/ui/complaint/index.html?sites=shop.example`);
     await kit.waitForSelector('article.letter');
+
+    // No banner, under Québec law: the letter says no choice was offered and cites section 8.1.
+    await kit.selectOption('#jurisdiction', 'qc-loi25');
+    await kit.selectOption('#lang', 'fr');
+    await kit.check('input[name="banner-shop.example"] >> nth=1');
+    const noBanner = await kit.textContent('article.letter');
+    assert.ok(noBanner?.includes('sans possibilité de choix') && noBanner.includes('8.1'), 'no-banner letter under Loi 25');
+
+    // Banner refused, refusing only through settings, with the time of the refusal: before/after lists.
+    await kit.selectOption('#lang', 'en');
+    await kit.check('input[name="banner-shop.example"] >> nth=0');
+    await kit.check('input[name="choice-shop.example"] >> nth=0');
+    await kit.check('input[name="refuse-shop.example"] >> nth=1');
+    const clickedAt = await page.evaluate(() => performance.timeOrigin); // page load: everything after is "after"
+    const local = new Date(clickedAt - new Date(clickedAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    await kit.fill('.statement input[type=datetime-local]', local);
+    await kit.locator('.statement input[type=datetime-local]').dispatchEvent('change');
+    const refused = await kit.textContent('article.letter');
+    assert.ok(refused?.includes('despite my refusal'), 'refusal subject');
+    assert.ok(refused?.includes('After my refusal'), 'after-refusal list');
+    assert.ok(refused?.includes('no equally simple way to refuse'), 'hard-to-refuse banner');
+    assert.ok(await kit.locator('section.appendix th', { hasText: 'Relative to my choice' }).count(), 'appendix moment column');
+
     if (process.env.JURISDICTION) await kit.selectOption('#jurisdiction', process.env.JURISDICTION);
     if (process.env.LETTER_LANG) await kit.selectOption('#lang', process.env.LETTER_LANG);
-    await kit.check('input[type=radio] >> nth=0');
     await kit.fill('#name', 'Alex Martin');
     await kit.waitForSelector('section.appendix');
     const letter = await kit.textContent('article.letter');

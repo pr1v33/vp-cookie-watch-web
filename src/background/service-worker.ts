@@ -4,7 +4,7 @@
  */
 import rawData from '../data/trackers.json';
 import type { TrackerData } from '../core/tracker-data';
-import { classifyRequest, classifySetCookie, classifyFirstPartyCookie, classifyDataLayer, classifyTcf } from '../core/classify';
+import { classifyRequest, classifySetCookie, classifyCookieHeader, classifyFirstPartyCookie, classifyDataLayer, classifyTcf } from '../core/classify';
 import { classifyProbe } from '../core/fingerprint';
 import { addObservation } from '../core/findings';
 import { siteOf } from '../core/site';
@@ -131,6 +131,23 @@ chrome.webRequest.onBeforeRequest.addListener(
     })();
   },
   { urls: ['<all_urls>'] },
+);
+
+// Identifier cookies stored earlier (e.g. on other sites) that the browser sends to a tracker.
+chrome.webRequest.onBeforeSendHeaders.addListener(
+  (details) => {
+    if (details.tabId < 0 || details.type === 'main_frame') return;
+    const cookie = details.requestHeaders?.find((h) => h.name.toLowerCase() === 'cookie')?.value;
+    if (!cookie) return;
+    void (async () => {
+      const state = await getTab(details.tabId);
+      if (!state.site) return;
+      const request = classifyRequest(data, details.url, { site: state.site });
+      await observe(details.tabId, classifyCookieHeader(cookie, request, new URL(details.url).hostname));
+    })();
+  },
+  { urls: ['<all_urls>'] },
+  ['requestHeaders', 'extraHeaders'],
 );
 
 chrome.webRequest.onHeadersReceived.addListener(

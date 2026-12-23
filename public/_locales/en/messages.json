@@ -146,17 +146,8 @@
   "yourEmail": {
     "message": "Your email (for the reply)"
   },
-  "refusedQuestion": {
-    "message": "Did you refuse cookies on $1?"
-  },
   "yes": {
     "message": "Yes"
-  },
-  "no": {
-    "message": "No / not sure"
-  },
-  "refusedAt": {
-    "message": "When (approximately)?"
   },
   "print": {
     "message": "Print / save as PDF"
@@ -193,5 +184,50 @@
   },
   "colCount": {
     "message": "Count"
+  },
+  "bannerQuestion": {
+    "message": "When you visited $1, did a cookie banner or another way to choose appear?"
+  },
+  "bannerNo": {
+    "message": "No, nothing let me choose"
+  },
+  "dontRemember": {
+    "message": "I don't remember"
+  },
+  "choiceQuestion": {
+    "message": "What did you do?"
+  },
+  "choiceRefusedAll": {
+    "message": "Refused everything"
+  },
+  "choiceRefusedSome": {
+    "message": "Refused the non-essential ones (customized)"
+  },
+  "choiceIgnored": {
+    "message": "Closed or ignored it without accepting"
+  },
+  "choiceAccepted": {
+    "message": "Accepted (and I now withdraw my consent)"
+  },
+  "refuseQuestion": {
+    "message": "Could you refuse as easily as accept?"
+  },
+  "refuseEasy": {
+    "message": "Yes, a refuse button next to accept"
+  },
+  "refuseSettings": {
+    "message": "Only through the settings"
+  },
+  "refuseNone": {
+    "message": "There was no way to refuse"
+  },
+  "choiceAt": {
+    "message": "When did you choose? (optional)"
+  },
+  "choiceAtHint": {
+    "message": "With a time, the letter separates what was recorded before and after your choice. Leave empty if unsure."
+  },
+  "splitSummary": {
+    "message": "Companies recorded before your choice: $1. After: $2."
   }
 }

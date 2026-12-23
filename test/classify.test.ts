@@ -3,6 +3,7 @@ import rawData from '../src/data/trackers.json';
 import {
   classifyRequest,
   classifySetCookie,
+  classifyCookieHeader,
   classifyFirstPartyCookie,
   classifyDataLayer,
   classifyTcf,
@@ -14,22 +15,51 @@ const data = rawData as unknown as TrackerData;
 const on = (site: string) => ({ site });
 
 describe('classifyRequest', () => {
-  it('flags the Meta Pixel as a red request from Facebook', () => {
+  it('marks a plain Meta Pixel script download orange: Facebook was contacted, no identifier seen', () => {
     const r = classifyRequest(data, 'https://connect.facebook.net/en_US/fbevents.js', on('example.fr'));
     expect(r.observations).toEqual([
-      { kind: 'request', company: 'Facebook, Inc.', level: 'red', detail: 'connect.facebook.net/en_US/fbevents.js' },
+      { kind: 'request', company: 'Facebook, Inc.', level: 'orange', detail: 'connect.facebook.net/en_US/fbevents.js' },
     ]);
+    expect(r.action).toBe('track');
   });
 
-  it('flags Google Analytics collection', () => {
-    const r = classifyRequest(data, 'https://www.google-analytics.com/g/collect?v=2&tid=G-X', on('example.fr'));
-    expect(r.observations[0]).toMatchObject({ kind: 'request', company: 'Google LLC', level: 'red' });
-    expect(r.observations[0].detail).toBe('www.google-analytics.com/g/collect');
+  it('marks Google ad and tag scripts orange on their own', () => {
+    for (const url of ['https://www.googletagmanager.com/gtm.js?id=GTM-X', 'https://securepubads.g.doubleclick.net/tag/js/gpt.js']) {
+      expect(classifyRequest(data, url, on('radio-canada.ca')).observations).toEqual([
+        expect.objectContaining({ kind: 'request', company: 'Google LLC', level: 'orange' }),
+      ]);
+    }
+  });
+
+  it('flags a request carrying a person identifier red, naming the parameter but not its value', () => {
+    const r = classifyRequest(data, 'https://www.facebook.com/tr?id=1&ev=PageView&fbp=fb.1.1700000000000.123456789', on('example.fr'));
+    expect(r.observations).toEqual([
+      { kind: 'request', company: 'Facebook, Inc.', level: 'red', detail: 'www.facebook.com/tr [identifier: fbp]' },
+    ]);
+    const ga = classifyRequest(data, 'https://www.google-analytics.com/g/collect?v=2&tid=G-X&cid=123456789.1700000000', on('example.fr'));
+    expect(ga.observations[0]).toMatchObject({ level: 'red', detail: 'www.google-analytics.com/g/collect [identifier: cid]' });
+  });
+
+  it('does not take a short or flag value for an identifier', () => {
+    const r = classifyRequest(data, 'https://www.google-analytics.com/g/collect?v=2&cid=1', on('example.fr'));
+    expect(r.observations[0]).toMatchObject({ level: 'orange', detail: 'www.google-analytics.com/g/collect' });
   });
 
   it('flags Microsoft Clarity', () => {
     const r = classifyRequest(data, 'https://www.clarity.ms/tag/abc123', on('example.fr'));
-    expect(r.observations[0]).toMatchObject({ company: 'Microsoft Corporation', level: 'red' });
+    expect(r.observations[0]).toMatchObject({ company: 'Microsoft Corporation', kind: 'request' });
+  });
+
+  it('ignores the consent banner itself (Didomi, OneTrust, Cookiebot...)', () => {
+    for (const url of [
+      'https://sdk.privacy-center.org/3a915ac2/loader.js',
+      'https://sdk.privacy-center.org/sdk/abc/modern/consent-string.abc.js',
+      'https://cdn.cookielaw.org/scripttemplates/otSDKStub.js',
+      'https://consent.cookiebot.com/uc.js',
+      'https://cdn.cookie-script.com/s/abc.js',
+    ]) {
+      expect(classifyRequest(data, url, on('radio-canada.ca')).observations, url).toEqual([]);
+    }
   });
 
   it('ignores Stripe checkout', () => {
@@ -58,6 +88,7 @@ describe('classifyRequest', () => {
   it('reports a Consent Claim when the Site tells Google consent was granted', () => {
     const r = classifyRequest(data, 'https://www.google-analytics.com/g/collect?gcs=G111', on('example.fr'));
     expect(r.observations.map((o) => o.kind)).toEqual(['request', 'consent-claim']);
+    expect(r.observations[0].level).toBe('orange');
     expect(r.observations[1]).toMatchObject({ level: 'red', detail: 'ad_storage=granted, analytics_storage=granted' });
   });
 
@@ -71,10 +102,31 @@ describe('classifyRequest', () => {
   });
 
   it('catches a tracker disguised as a first-party subdomain (CNAME cloak)', () => {
-    const [host] = Object.keys(data.cnames);
-    const site = host.split('.').slice(-2).join('.');
+    // Conversant / Epsilon (dotomi.com), an ad tracker, behind a first-party name.
+    const [host] = Object.entries(data.cnames).find(([, target]) => target.endsWith('.dotomi.com')) ?? [];
+    expect(host).toBeDefined();
+    const site = host!.split('.').slice(-2).join('.');
     const r = classifyRequest(data, `https://${host}/b/ss/x`, on(site));
     expect(r.observations[0]?.detail).toContain('(disguised)');
+  });
+});
+
+describe('disguised subdomains (CNAME)', () => {
+  const cdnHost = 'login.cbc.radio-canada.ca';
+  const cnameData: TrackerData = { ...data, cnames: { ...data.cnames, [cdnHost]: 'aadb2cprod-x.z01.azurefd.net', 'optable.lapresse.ca': 'lapresse.cloud.optable.co' } };
+
+  it('ignores a subdomain that points to a CDN (login hosted on Azure Front Door)', () => {
+    const r = classifyRequest(cnameData, `https://${cdnHost}/oauth2/authorize`, on('radio-canada.ca'));
+    expect(r.observations).toEqual([]);
+    expect(classifyCookieHeader('session=abcdef1234567890', r, cdnHost)).toEqual([]);
+  });
+
+  it('still flags a subdomain that points to a tracker, and the cookies sent to it', () => {
+    const r = classifyRequest(cnameData, 'https://optable.lapresse.ca/v2/identify', on('lapresse.ca'));
+    expect(r.observations[0]?.detail).toContain('(disguised)');
+    expect(classifyCookieHeader('OPTABLE_VISITOR=abcdef1234567890', r, 'optable.lapresse.ca')).toEqual([
+      { kind: 'cookie', company: 'optable.co', level: 'red', detail: 'OPTABLE_VISITOR (sent to optable.lapresse.ca)' },
+    ]);
   });
 });
 
@@ -102,9 +154,39 @@ describe('classifySetCookie', () => {
     expect(classifySetCookie('__stripe_mid=abcdef123456789', stripe, now)).toBeNull();
   });
 
+  it('ignores consent-choice cookies', () => {
+    expect(classifySetCookie('euconsent-v2=CQabcdefghijklmnop; Max-Age=3600', tracking, now)).toBeNull();
+  });
+
+  it('ignores cookies set by the consent banner', () => {
+    const didomi = classifyRequest(data, 'https://sdk.privacy-center.org/loader.js', on('radio-canada.ca'));
+    expect(classifySetCookie('didomi_id=abcdef1234567890', didomi, now)).toBeNull();
+  });
+
   it('marks embed cookies orange', () => {
     const yt = classifyRequest(data, 'https://www.youtube.com/embed/x', on('blog.fr'));
     expect(classifySetCookie('VISITOR_INFO1_LIVE=abcdefghijk', yt, now)?.level).toBe('orange');
+  });
+});
+
+describe('classifyCookieHeader', () => {
+  const gpt = classifyRequest(data, 'https://securepubads.g.doubleclick.net/tag/js/gpt.js', on('radio-canada.ca'));
+
+  it('records identifier cookies the browser sends to a tracker, red', () => {
+    expect(classifyCookieHeader('IDE=AHWqTUkabcdef123456; test=1', gpt, 'securepubads.g.doubleclick.net')).toEqual([
+      { kind: 'cookie', company: 'Google LLC', level: 'red', detail: 'IDE (sent to securepubads.g.doubleclick.net)' },
+    ]);
+  });
+
+  it('ignores consent cookies and non-tracking requests', () => {
+    expect(classifyCookieHeader('euconsent-v2=CQabcdefghijklmnop; SOCS=CAESHAgBEhJnd3NfMjAy; didomi_dcs=abcdefghijkl; GCLB=CPabcdef12345', gpt, 'x')).toEqual([]);
+    const stripe = classifyRequest(data, 'https://js.stripe.com/v3/', on('shop.fr'));
+    expect(classifyCookieHeader('__stripe_mid=abcdef123456789', stripe, 'js.stripe.com')).toEqual([]);
+  });
+
+  it('marks cookies sent to an embed orange', () => {
+    const yt = classifyRequest(data, 'https://www.youtube.com/embed/x', on('blog.fr'));
+    expect(classifyCookieHeader('VISITOR_INFO1_LIVE=abcdefghijk', yt, 'www.youtube.com')[0]?.level).toBe('orange');
   });
 });
 

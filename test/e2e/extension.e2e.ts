@@ -24,8 +24,11 @@ const SHOP = `<!doctype html><html><head><title>Shop</title>
 <script src="https://connect.facebook.net/en_US/fbevents.js"></script>
 <script src="https://js.stripe.com/v3/"></script>
 <script src="https://fp.example.net/fp.js"></script>
+<script src="https://sdk.privacy-center.org/abc/loader.js"></script>
+<script src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
 </head><body><h1>Shop</h1>
 <img src="https://www.google-analytics.com/g/collect?v=2&gcs=G100">
+<img src="https://www.facebook.com/tr?id=1&ev=PageView&fbp=fb.1.1700000000000.123456789">
 <iframe src="https://www.youtube.com/embed/abc"></iframe>
 <button id="reject">Reject all</button>
 <script>
@@ -94,6 +97,11 @@ async function main() {
       self.addEventListener('unhandledrejection', (e) => errors.push(String((e as PromiseRejectionEvent).reason)));
     });
 
+    // An ad cookie left by an earlier visit elsewhere: the browser sends it with gpt.js.
+    await context.addCookies([
+      { name: 'IDE', value: 'AHWqTUkabcdef123456', domain: '.doubleclick.net', path: '/', secure: true, sameSite: 'None', expires: Date.now() / 1000 + 3600 },
+    ]);
+
     // A freshly loaded extension can miss the very first navigation: let it settle.
     await new Promise((ok) => setTimeout(ok, 500));
     const page = await context.newPage();
@@ -110,7 +118,10 @@ async function main() {
       findings.some((f) => f.kind === kind && f.company === company && (!level || f.level === level));
 
     console.table(findings.map(({ kind, company, level, detail }) => ({ kind, company, level, detail })));
-    assert.ok(has('request', 'Facebook, Inc.', 'red'), 'Meta Pixel request');
+    assert.ok(has('request', 'Facebook, Inc.', 'orange'), 'Meta Pixel script download alone is orange');
+    assert.ok(findings.some((f) => f.kind === 'request' && f.level === 'red' && f.detail.includes('[identifier: fbp]')), 'Meta Pixel hit with fbp');
+    assert.ok(!findings.some((f) => f.company === 'Didomi'), 'consent banner ignored');
+    assert.ok(findings.some((f) => f.kind === 'cookie' && f.detail.startsWith('IDE (sent to')), 'stored ad cookie sent to Google');
     assert.ok(has('cookie', 'Facebook, Inc.', 'red'), '_fbp first-party cookie');
     assert.ok(has('cookieless-ping', 'Google LLC', 'orange'), 'Consent Mode cookieless ping');
     assert.ok(has('consent-claim', 'Google LLC', 'red'), 'consent claim to Google');
@@ -141,9 +152,31 @@ async function main() {
     const kit = await context.newPage();
     await kit.goto(`chrome-extension://${extId}/src/ui/complaint/index.html?sites=shop.example`);
     await kit.waitForSelector('article.letter');
+
+    // No banner, under Québec law: the letter says no choice was offered and cites section 8.1.
+    await kit.selectOption('#jurisdiction', 'qc-loi25');
+    await kit.selectOption('#lang', 'fr');
+    await kit.check('input[name="banner-shop.example"] >> nth=1');
+    const noBanner = await kit.textContent('article.letter');
+    assert.ok(noBanner?.includes('sans possibilité de choix') && noBanner.includes('8.1'), 'no-banner letter under Loi 25');
+
+    // Banner refused, refusing only through settings, with the time of the refusal: before/after lists.
+    await kit.selectOption('#lang', 'en');
+    await kit.check('input[name="banner-shop.example"] >> nth=0');
+    await kit.check('input[name="choice-shop.example"] >> nth=0');
+    await kit.check('input[name="refuse-shop.example"] >> nth=1');
+    const clickedAt = await page.evaluate(() => performance.timeOrigin); // page load: everything after is "after"
+    const local = new Date(clickedAt - new Date(clickedAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    await kit.fill('.statement input[type=datetime-local]', local);
+    await kit.locator('.statement input[type=datetime-local]').dispatchEvent('change');
+    const refused = await kit.textContent('article.letter');
+    assert.ok(refused?.includes('despite my refusal'), 'refusal subject');
+    assert.ok(refused?.includes('After my refusal'), 'after-refusal list');
+    assert.ok(refused?.includes('no equally simple way to refuse'), 'hard-to-refuse banner');
+    assert.ok(await kit.locator('section.appendix th', { hasText: 'Relative to my choice' }).count(), 'appendix moment column');
+
     if (process.env.JURISDICTION) await kit.selectOption('#jurisdiction', process.env.JURISDICTION);
     if (process.env.LETTER_LANG) await kit.selectOption('#lang', process.env.LETTER_LANG);
-    await kit.check('input[type=radio] >> nth=0');
     await kit.fill('#name', 'Alex Martin');
     await kit.waitForSelector('section.appendix');
     const letter = await kit.textContent('article.letter');

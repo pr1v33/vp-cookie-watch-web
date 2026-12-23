@@ -18,6 +18,14 @@ describe('verdict', () => {
     expect(v.red.map((c) => c.company).sort()).toEqual(['Facebook, Inc.', 'Google LLC']);
   });
 
+  it('keeps plain requests orange until an identifier shows up', () => {
+    const script: Observation = { kind: 'request', company: 'Amazon', level: 'orange', detail: 'aax.amazon-adsystem.com/x' };
+    expect(verdict(build(script)).level).toBe('orange');
+    const cookie: Observation = { kind: 'cookie', company: 'Amazon', level: 'red', detail: 'ad-id (sent to aax.amazon-adsystem.com)' };
+    const v = verdict(build(script, cookie));
+    expect(v.red.map((c) => [c.company, c.kinds])).toEqual([['Amazon', ['request', 'cookie']]]);
+  });
+
   it('keeps cookieless pings orange on their own', () => {
     const v = verdict(build({ kind: 'cookieless-ping', company: 'Google LLC', level: 'orange', detail: 'g/collect' }));
     expect(v.level).toBe('orange');

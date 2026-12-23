@@ -2,7 +2,7 @@
  * End-to-end check: loads dist/ into Chromium, visits a fake shop whose tracker requests are answered
  * by a local HTTPS server (Chromium resolves every hostname to it, so nothing reaches Google or Meta),
  * then checks findings, badge, popup, dashboard and complaint kit. Needs `openssl` on the PATH.
- *   npm run build && npm run e2e        (CHROMIUM_PATH=... to pick a browser; SCREENSHOTS=dir to save shots)
+ *   pnpm build && pnpm e2e        (CHROMIUM_PATH=... to pick a browser; SCREENSHOTS=dir to save shots)
  */
 import { chromium, type BrowserContext } from 'playwright';
 import { mkdtemp, readFile } from 'node:fs/promises';

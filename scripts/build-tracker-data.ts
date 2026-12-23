@@ -5,7 +5,7 @@
  * to jsDelivr) and is too noisy to use as is.
  *
  * Data licence: CC BY-NC-SA 4.0 (DuckDuckGo). See src/data/NOTICE.md.
- * Run: npm run data   (needs network; run once per release, never at runtime)
+ * Run: pnpm data   (needs network; run once per release, never at runtime)
  */
 import { writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';

@@ -28,16 +28,20 @@ CDNs, payments (Stripe, PayPal) and logins are ignored. The extension does not t
 
 ## Develop
 
+The project uses **pnpm** (pinned in `package.json`; `npm install` and `yarn` are refused).
+
 ```sh
-npm install
-npm run build      # → dist/, load it in chrome://extensions ("Load unpacked", developer mode on)
-npm run dev        # rebuild on change
-npm test           # unit tests (pure logic in src/core)
-npm run e2e        # end-to-end in Chromium against a local fake shop; needs `npm run build` first
-npm run data       # refresh src/data/trackers.json from DuckDuckGo (once per release)
+pnpm install
+pnpm build         # → dist/, load it in chrome://extensions ("Load unpacked", developer mode on)
+pnpm dev           # rebuild on change
+pnpm test          # unit tests (pure logic in src/core)
+pnpm e2e           # end-to-end in Chromium against a local fake shop; needs `pnpm build` first
+pnpm data          # refresh src/data/trackers.json from DuckDuckGo (once per release)
 ```
 
-`npm run e2e` uses Playwright's Chromium (`npx playwright install chromium`), or the browser in `CHROMIUM_PATH`. `SCREENSHOTS=<dir>` saves screenshots of the popup, history and complaint kit. `JURISDICTION=qc-loi25 LETTER_LANG=fr` changes the letter it builds.
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(ui): …`, `fix(core): …`), checked by commitlint in a git hook. The pre-commit hook runs the type check and unit tests.
+
+`pnpm e2e` uses Playwright's Chromium (`pnpm exec playwright install chromium`), or the browser in `CHROMIUM_PATH`. `SCREENSHOTS=<dir>` saves screenshots of the popup, history and complaint kit. `JURISDICTION=qc-loi25 LETTER_LANG=fr` changes the letter it builds.
 
 Layout: `src/core` (pure classification and verdict, unit-tested), `src/background` (service worker), `src/content` (page hooks), `src/storage`, `src/ui/{popup,dashboard,complaint}`. Vocabulary: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr](docs/adr).
 

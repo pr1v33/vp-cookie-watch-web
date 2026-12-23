@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    name: Tag matches versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare tag with package.json and manifest.json
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(jq -r .version package.json)
+          man=$(jq -r .version manifest.json)
+          echo "tag=$tag package.json=$pkg manifest.json=$man"
+          if [ "$tag" != "$pkg" ] || [ "$tag" != "$man" ]; then
+            echo "::error::Tag v$tag does not match package.json ($pkg) and manifest.json ($man)"
+            exit 1
+          fi
+
+  ci:
+    needs: versions
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: GitHub Release
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Zip the extension
+        run: |
+          zip_name="cookie-watch-${GITHUB_REF_NAME#v}.zip"
+          (cd dist && zip -qr "../$zip_name" .)
+          echo "ZIP=$zip_name" >> "$GITHUB_ENV"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in v0.*|*-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" "$ZIP" \
+            --title "Cookie Watch $GITHUB_REF_NAME" \
+            --generate-notes --verify-tag $prerelease

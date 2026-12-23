@@ -1,0 +1,197 @@
+{
+  "extName": {
+    "message": "Cookie Watch: who tracks you?"
+  },
+  "extDescription": {
+    "message": "Shows which companies track you on each site, even after you refuse cookies, and helps you complain."
+  },
+  "badgeNone": {
+    "message": "No tracking company seen on this site"
+  },
+  "badgeCompanies": {
+    "message": "Companies tracking you on this site: $1"
+  },
+  "verdictRed": {
+    "message": "$1 companies are tracking you on this site"
+  },
+  "verdictRedOne": {
+    "message": "1 company is tracking you on this site"
+  },
+  "verdictConsentOnly": {
+    "message": "This site says you consented to tracking"
+  },
+  "verdictOrange": {
+    "message": "$1 companies may be tracking you on this site"
+  },
+  "verdictOrangeOne": {
+    "message": "1 company may be tracking you on this site"
+  },
+  "verdictGreen": {
+    "message": "No tracking seen on this site"
+  },
+  "consentClaimNote": {
+    "message": "This site tells advertisers that you consented."
+  },
+  "hintRefused": {
+    "message": "Did you refuse cookies here? Then this may be illegal."
+  },
+  "reportSite": {
+    "message": "Report this site"
+  },
+  "openDashboard": {
+    "message": "History of all sites"
+  },
+  "noSite": {
+    "message": "Nothing to analyse on this page."
+  },
+  "mayTrack": {
+    "message": "May be tracking you"
+  },
+  "tracking": {
+    "message": "Tracking you"
+  },
+  "pageNote": {
+    "message": "Seen since this page loaded, plus tracking cookies already stored for this site."
+  },
+  "kind_request": {
+    "message": "Receives data from your browser"
+  },
+  "kind_embed": {
+    "message": "Embedded content"
+  },
+  "kind_cookie": {
+    "message": "Tracking cookie"
+  },
+  "kind_consent_claim": {
+    "message": "Told that you consented"
+  },
+  "kind_cookieless_ping": {
+    "message": "Contacted without cookies (Consent Mode)"
+  },
+  "kind_fingerprinting": {
+    "message": "Fingerprinting your device"
+  },
+  "tcfCompany": {
+    "message": "Advertising vendors (IAB TCF)"
+  },
+  "times": {
+    "message": "$1 times"
+  },
+  "dashTitle": {
+    "message": "Cookie Watch: sites history"
+  },
+  "dashIntro": {
+    "message": "Every site you visited and the companies seen tracking you there. Kept only on this computer for $1 days."
+  },
+  "filterAll": {
+    "message": "All companies"
+  },
+  "filterLabel": {
+    "message": "Show sites tracked by"
+  },
+  "colSite": {
+    "message": "Site"
+  },
+  "colCompanies": {
+    "message": "Companies"
+  },
+  "colLastSeen": {
+    "message": "Last visit"
+  },
+  "buildKit": {
+    "message": "Build a complaint for the selected sites"
+  },
+  "eraseSelected": {
+    "message": "Erase selected"
+  },
+  "eraseAll": {
+    "message": "Erase all history"
+  },
+  "eraseConfirm": {
+    "message": "Erase this history? This cannot be undone."
+  },
+  "emptyHistory": {
+    "message": "No site recorded yet."
+  },
+  "aboutTitle": {
+    "message": "About the data"
+  },
+  "about": {
+    "message": "Tracker data: DuckDuckGo Tracker Radar (CC BY-NC-SA 4.0), version of $1. Cookie Watch never blocks anything and never sends anything anywhere."
+  },
+  "kitTitle": {
+    "message": "Complaint kit"
+  },
+  "kitIntro": {
+    "message": "One letter per site, with the evidence your browser recorded. Send it to the site first; if it does not answer within the legal delay, file a complaint with the authority."
+  },
+  "jurisdiction": {
+    "message": "Where do you live?"
+  },
+  "j_eu_gdpr": {
+    "message": "European Union / France (GDPR)"
+  },
+  "j_qc_loi25": {
+    "message": "Québec (Law 25)"
+  },
+  "j_ca_pipeda": {
+    "message": "Canada, outside Québec (PIPEDA)"
+  },
+  "letterLang": {
+    "message": "Letter language"
+  },
+  "yourName": {
+    "message": "Your name"
+  },
+  "yourEmail": {
+    "message": "Your email (for the reply)"
+  },
+  "refusedQuestion": {
+    "message": "Did you refuse cookies on $1?"
+  },
+  "yes": {
+    "message": "Yes"
+  },
+  "no": {
+    "message": "No / not sure"
+  },
+  "refusedAt": {
+    "message": "When (approximately)?"
+  },
+  "print": {
+    "message": "Print / save as PDF"
+  },
+  "downloadJson": {
+    "message": "Download the evidence (JSON)"
+  },
+  "noSitesSelected": {
+    "message": "No site selected. Pick sites in the history page."
+  },
+  "notLegalAdvice": {
+    "message": "This kit is not legal advice."
+  },
+  "howToFile": {
+    "message": "How to file"
+  },
+  "evidenceTitle": {
+    "message": "Evidence recorded by Cookie Watch for $1"
+  },
+  "colCompany": {
+    "message": "Company"
+  },
+  "colWhat": {
+    "message": "What"
+  },
+  "colDetail": {
+    "message": "Detail"
+  },
+  "colFirst": {
+    "message": "First seen"
+  },
+  "colLast": {
+    "message": "Last seen"
+  },
+  "colCount": {
+    "message": "Count"
+  }
+}

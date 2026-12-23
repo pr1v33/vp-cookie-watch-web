@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Cookie Watch</title>
+    <link rel="icon" href="/icons/icon-32.png" />
+    <link rel="stylesheet" href="../shared/base.css" />
+    <link rel="stylesheet" href="./complaint.css" />
+  </head>
+  <body>
+    <main>
+      <section class="controls no-print">
+        <h1 data-i18n="kitTitle"></h1>
+        <p class="muted" data-i18n="kitIntro"></p>
+        <div class="grid">
+          <label><span data-i18n="jurisdiction"></span>
+            <select id="jurisdiction">
+              <option value="eu-gdpr" data-i18n="j_eu_gdpr"></option>
+              <option value="qc-loi25" data-i18n="j_qc_loi25"></option>
+              <option value="ca-pipeda" data-i18n="j_ca_pipeda"></option>
+            </select>
+          </label>
+          <label><span data-i18n="letterLang"></span>
+            <select id="lang">
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <label><span data-i18n="yourName"></span> <input id="name" autocomplete="name" /></label>
+          <label><span data-i18n="yourEmail"></span> <input id="email" type="email" autocomplete="email" /></label>
+        </div>
+        <div id="refusals"></div>
+        <div class="buttons">
+          <button id="print" class="primary" data-i18n="print"></button>
+          <button id="json" data-i18n="downloadJson"></button>
+        </div>
+        <aside id="guide"></aside>
+        <p class="muted small" data-i18n="notLegalAdvice"></p>
+      </section>
+      <p id="none" class="muted" hidden data-i18n="noSitesSelected"></p>
+      <div id="letters"></div>
+    </main>
+    <script type="module" src="./complaint.ts"></script>
+  </body>
+</html>

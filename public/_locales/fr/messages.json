@@ -1,0 +1,197 @@
+{
+  "extName": {
+    "message": "Cookie Watch : qui vous piste ?"
+  },
+  "extDescription": {
+    "message": "Montre quelles entreprises vous pistent sur chaque site, même après un refus des cookies, et vous aide à porter plainte."
+  },
+  "badgeNone": {
+    "message": "Aucune entreprise de pistage vue sur ce site"
+  },
+  "badgeCompanies": {
+    "message": "Entreprises qui vous pistent sur ce site : $1"
+  },
+  "verdictRed": {
+    "message": "$1 entreprises vous pistent sur ce site"
+  },
+  "verdictRedOne": {
+    "message": "1 entreprise vous piste sur ce site"
+  },
+  "verdictConsentOnly": {
+    "message": "Ce site affirme que vous avez consenti au pistage"
+  },
+  "verdictOrange": {
+    "message": "$1 entreprises pourraient vous pister sur ce site"
+  },
+  "verdictOrangeOne": {
+    "message": "1 entreprise pourrait vous pister sur ce site"
+  },
+  "verdictGreen": {
+    "message": "Aucun pistage vu sur ce site"
+  },
+  "consentClaimNote": {
+    "message": "Ce site indique aux annonceurs que vous avez consenti."
+  },
+  "hintRefused": {
+    "message": "Vous avez refusé les cookies ici ? Alors c'est peut-être illégal."
+  },
+  "reportSite": {
+    "message": "Signaler ce site"
+  },
+  "openDashboard": {
+    "message": "Historique de tous les sites"
+  },
+  "noSite": {
+    "message": "Rien à analyser sur cette page."
+  },
+  "mayTrack": {
+    "message": "Pourraient vous pister"
+  },
+  "tracking": {
+    "message": "Vous pistent"
+  },
+  "pageNote": {
+    "message": "Vu depuis le chargement de cette page, plus les cookies de pistage déjà enregistrés pour ce site."
+  },
+  "kind_request": {
+    "message": "Reçoit des données de votre navigateur"
+  },
+  "kind_embed": {
+    "message": "Contenu intégré"
+  },
+  "kind_cookie": {
+    "message": "Cookie de pistage"
+  },
+  "kind_consent_claim": {
+    "message": "Informé que vous avez consenti"
+  },
+  "kind_cookieless_ping": {
+    "message": "Contacté sans cookies (Consent Mode)"
+  },
+  "kind_fingerprinting": {
+    "message": "Prise d'empreinte de votre appareil"
+  },
+  "tcfCompany": {
+    "message": "Partenaires publicitaires (IAB TCF)"
+  },
+  "times": {
+    "message": "$1 fois"
+  },
+  "dashTitle": {
+    "message": "Cookie Watch : historique des sites"
+  },
+  "dashIntro": {
+    "message": "Chaque site visité et les entreprises vues en train de vous pister. Conservé uniquement sur cet ordinateur pendant $1 jours."
+  },
+  "filterAll": {
+    "message": "Toutes les entreprises"
+  },
+  "filterLabel": {
+    "message": "Afficher les sites où piste"
+  },
+  "colSite": {
+    "message": "Site"
+  },
+  "colCompanies": {
+    "message": "Entreprises"
+  },
+  "colLastSeen": {
+    "message": "Dernière visite"
+  },
+  "buildKit": {
+    "message": "Préparer une plainte pour les sites sélectionnés"
+  },
+  "eraseSelected": {
+    "message": "Effacer la sélection"
+  },
+  "eraseAll": {
+    "message": "Effacer tout l'historique"
+  },
+  "eraseConfirm": {
+    "message": "Effacer cet historique ? C'est irréversible."
+  },
+  "emptyHistory": {
+    "message": "Aucun site enregistré pour l'instant."
+  },
+  "aboutTitle": {
+    "message": "À propos des données"
+  },
+  "about": {
+    "message": "Données sur les traceurs : DuckDuckGo Tracker Radar (CC BY-NC-SA 4.0), version du $1. Cookie Watch ne bloque rien et n'envoie rien nulle part."
+  },
+  "kitTitle": {
+    "message": "Trousse de plainte"
+  },
+  "kitIntro": {
+    "message": "Une lettre par site, avec les preuves enregistrées par votre navigateur. Envoyez-la d'abord au site ; sans réponse dans le délai légal, portez plainte auprès de l'autorité."
+  },
+  "jurisdiction": {
+    "message": "Où habitez-vous ?"
+  },
+  "j_eu_gdpr": {
+    "message": "Union européenne / France (RGPD)"
+  },
+  "j_qc_loi25": {
+    "message": "Québec (Loi 25)"
+  },
+  "j_ca_pipeda": {
+    "message": "Canada, hors Québec (LPRPDE)"
+  },
+  "letterLang": {
+    "message": "Langue de la lettre"
+  },
+  "yourName": {
+    "message": "Votre nom"
+  },
+  "yourEmail": {
+    "message": "Votre courriel (pour la réponse)"
+  },
+  "refusedQuestion": {
+    "message": "Avez-vous refusé les cookies sur $1 ?"
+  },
+  "yes": {
+    "message": "Oui"
+  },
+  "no": {
+    "message": "Non / je ne sais pas"
+  },
+  "refusedAt": {
+    "message": "Quand (environ) ?"
+  },
+  "print": {
+    "message": "Imprimer / enregistrer en PDF"
+  },
+  "downloadJson": {
+    "message": "Télécharger les preuves (JSON)"
+  },
+  "noSitesSelected": {
+    "message": "Aucun site sélectionné. Choisissez des sites dans la page d'historique."
+  },
+  "notLegalAdvice": {
+    "message": "Cette trousse ne constitue pas un avis juridique."
+  },
+  "howToFile": {
+    "message": "Comment porter plainte"
+  },
+  "evidenceTitle": {
+    "message": "Preuves enregistrées par Cookie Watch pour $1"
+  },
+  "colCompany": {
+    "message": "Entreprise"
+  },
+  "colWhat": {
+    "message": "Quoi"
+  },
+  "colDetail": {
+    "message": "Détail"
+  },
+  "colFirst": {
+    "message": "Première fois"
+  },
+  "colLast": {
+    "message": "Dernière fois"
+  },
+  "colCount": {
+    "message": "Nombre"
+  }
+}

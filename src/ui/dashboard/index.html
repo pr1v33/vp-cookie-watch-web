@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Cookie Watch</title>
+    <link rel="icon" href="/icons/icon-32.png" />
+    <link rel="stylesheet" href="../shared/base.css" />
+    <link rel="stylesheet" href="./dashboard.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-i18n="dashTitle"></h1>
+      <p id="intro" class="muted"></p>
+      <div class="toolbar">
+        <label><span data-i18n="filterLabel"></span> <select id="filter"></select></label>
+        <span class="spacer"></span>
+        <button id="kit" class="primary" disabled data-i18n="buildKit"></button>
+        <button id="erase-selected" disabled data-i18n="eraseSelected"></button>
+        <button id="erase-all" data-i18n="eraseAll"></button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="select-all" aria-label="select all" /></th>
+            <th data-i18n="colSite"></th>
+            <th data-i18n="colCompanies"></th>
+            <th data-i18n="colLastSeen"></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="empty" class="muted" hidden data-i18n="emptyHistory"></p>
+      <footer>
+        <h2 data-i18n="aboutTitle"></h2>
+        <p id="about" class="muted"></p>
+      </footer>
+    </main>
+    <script type="module" src="./dashboard.ts"></script>
+  </body>
+</html>

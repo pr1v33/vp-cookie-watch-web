@@ -13,8 +13,24 @@ An organization (e.g. Google, Meta) whose services observe the user on a Site.
 _Avoid_: tracker, vendor, third party
 
 **Finding**:
-One observed piece of evidence that a Tracking Company is observing the user on a Site, with the time it was observed.
+One observed piece of evidence that a Tracking Company is, or may be, observing the user on a Site, with the time it was observed.
 _Avoid_: event, hit, violation
+
+**Stored Cookie**:
+An identifier cookie found in the browser, with nothing showing when it was last used. It could identify the user, but is never evidence of tracking after their choice.
+_Avoid_: existing cookie, leftover cookie
+
+**Written Cookie**:
+An identifier cookie the browser reported as created or rewritten at a known time. It does not show who wrote it.
+_Avoid_: set cookie, new cookie
+
+**Sent Cookie**:
+An identifier cookie carried by a request to a Tracking Company at a known time.
+_Avoid_: shared cookie
+
+**Attempted Cookie**:
+An identifier cookie a Tracking Company asked the browser to store, without confirmation that the browser kept it.
+_Avoid_: blocked cookie
 
 **Consent Claim**:
 What a Site tells a Tracking Company about the user's consent (e.g. "advertising storage granted").

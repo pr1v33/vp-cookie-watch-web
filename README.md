@@ -1,49 +1,47 @@
 # Cookie Watch
 
-A Chrome extension that shows which companies track you on each website, **whatever you answered on the cookie banner**. When a site keeps tracking you after you clicked "Reject all", you see it, with evidence, and can send a complaint.
+> **Research project.** Cookie Watch is a research tool, not a finished product. Its findings are evidence to look into, not legal proof, and it is not published on the Chrome Web Store.
 
-Why: an audit of 40,215 sites (OpenDingo, Nov–Dec 2026, reported by [vieprivee.org](https://vieprivee.org/blog/reject-all-cookies-still-tracking)) found that 42% of sites that accepted a "Reject all" click still loaded trackers.
+A Chrome extension that shows which companies track you on each website, **whatever you answered on the cookie banner**.
+
+## Purpose
+
+Cookie banners promise a choice, but a "Reject all" click often changes nothing. An audit of 40,215 sites (OpenDingo, Nov–Dec 2026, reported by [vieprivee.org](https://vieprivee.org/blog/reject-all-cookies-still-tracking)) found that 42% of the sites that accepted a refusal still loaded trackers. Cookie Watch exists to make that gap visible: it shows what a site actually does after you refuse, records the evidence, and helps you turn it into a complaint to a privacy regulator.
 
 ## What it does
 
-- **Badge**: number of companies tracking you on the current site (red), or that may be (orange).
-- **Popup**: plain-language verdict ("3 companies are tracking you on this site") and the evidence for each company.
-- **History**: every site with the companies seen there, filterable by company ("which sites send data to Meta?"). Kept 90 days, only on your computer, erasable.
-- **Complaint kit**: one letter per site plus an evidence appendix, printable to PDF, with a JSON evidence file. Covers EU GDPR (CNIL), Québec Law 25 (CAI) and Canada PIPEDA (OPC), in French or English.
+- **Badge**: how many companies are tracking you on the current site (red), or may be (orange).
+- **Popup**: a plain-language verdict ("3 companies are tracking you on this site") with the evidence for each company.
+- **History**: every site and the companies seen there, filterable by company. Kept 90 days, only on your computer.
+- **Complaint kit**: a letter per site plus an evidence appendix (PDF and JSON), for EU GDPR (CNIL), Québec Law 25 (CAI) or Canada PIPEDA (OPC), in French or English.
 
-It never blocks anything, and never sends anything anywhere: the tracker list is bundled.
+It counts as evidence: requests to tracking companies, tracking cookies, consent signals sent to a company (Google Consent Mode, IAB TCF), and fingerprinting (canvas, WebGL, audio, fonts). CDNs, payments and logins are ignored.
 
-### What counts as evidence
+It never blocks anything and never sends data anywhere; the tracker list is bundled. It does not try to detect your banner choice ([ADR 0001](docs/adr/0001-no-refusal-detection.md)): you state that you refused when you build a complaint.
 
-| Finding | Level |
-|---|---|
-| Request to a tracking company (advertising, analytics, session replay, pixels…) | red |
-| Tracking cookie: third-party, or a known first-party one like `_ga`, `_fbp`, `_clck` | red |
-| The site tells a company you consented (Google Consent Mode `gcs`/`gcd`, gtag, IAB TCF) | red |
-| Fingerprinting: canvas, WebGL, audio and font probing | red |
-| Google "cookieless ping" sent while consent is denied | orange |
-| Embedded content (YouTube, social widgets, chat) that sets identifier cookies | orange |
+## Try it
 
-CDNs, payments (Stripe, PayPal) and logins are ignored. The extension does not try to detect your banner choice (see [ADR 0001](docs/adr/0001-no-refusal-detection.md)): it shows what the site does, and you state whether you refused when building a complaint.
-
-## Develop
-
-The project uses **pnpm** (pinned in `package.json`; `npm install` and `yarn` are refused).
+Download `cookie-watch-<version>.zip` from [Releases](../../releases), unzip it, open `chrome://extensions`, turn on developer mode and choose **Load unpacked**. Or build it yourself:
 
 ```sh
 pnpm install
-pnpm build         # → dist/, load it in chrome://extensions ("Load unpacked", developer mode on)
-pnpm dev           # rebuild on change
-pnpm test          # unit tests (pure logic in src/core)
-pnpm e2e           # end-to-end in Chromium against a local fake shop; needs `pnpm build` first
-pnpm data          # refresh src/data/trackers.json from DuckDuckGo (once per release)
+pnpm build         # → dist/, load it with "Load unpacked"
+pnpm test          # unit tests
+pnpm e2e           # end-to-end in Chromium against a local fake shop (after pnpm build)
+pnpm data          # refresh the bundled tracker data from DuckDuckGo
 ```
 
-Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(ui): …`, `fix(core): …`), checked by commitlint in a git hook. The pre-commit hook runs the type check and unit tests.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Vocabulary: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr](docs/adr).
 
-`pnpm e2e` uses Playwright's Chromium (`pnpm exec playwright install chromium`), or the browser in `CHROMIUM_PATH`. `SCREENSHOTS=<dir>` saves screenshots of the popup, history and complaint kit. `JURISDICTION=qc-loi25 LETTER_LANG=fr` changes the letter it builds.
+## Releasing
 
-Layout: `src/core` (pure classification and verdict, unit-tested), `src/background` (service worker), `src/content` (page hooks), `src/storage`, `src/ui/{popup,dashboard,complaint}`. Vocabulary: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr](docs/adr).
+Bump `version` in both `package.json` and `manifest.json`, merge to `main`, then push a matching tag:
+
+```sh
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+The release workflow checks that the versions match the tag, runs the tests, and publishes the zip to a GitHub Release.
 
 ## Licence
 

@@ -1,0 +1,9 @@
+main { max-width: 1000px; margin: 0 auto; padding: 28px 24px 48px; }
+h1 { font-size: 22px; }
+.toolbar { display: flex; gap: 8px; align-items: center; margin: 16px 0; flex-wrap: wrap; }
+.toolbar .spacer { flex: 1; }
+td.companies .pill { margin: 0 4px 4px 0; }
+td.site { font-weight: 600; white-space: nowrap; }
+td.when { white-space: nowrap; color: var(--muted); }
+footer { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 16px; }
+footer h2 { font-size: 14px; }

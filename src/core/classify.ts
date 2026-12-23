@@ -1,6 +1,6 @@
 /** Turns raw browser observations into Observations (Findings without timestamps). Pure. */
 import { siteOf } from './site';
-import { findTracker, companyOfHost, type TrackerData, type TrackerEntry } from './tracker-data';
+import { findTracker, companyOfHost, hostSuffixes, type TrackerData, type TrackerEntry } from './tracker-data';
 import { consentFromUrl, consentFromDataLayer, describeConsent, isAllDenied, isAnyGranted } from './consent';
 import { firstPartyCookieCompany } from './first-party-cookies';
 import type { Observation } from './types';
@@ -10,6 +10,45 @@ export const TCF_COMPANY = 'tcf:IAB TCF';
 
 /** Categories that, on their own, are not tracking: CDNs, payments, logins, badges. */
 const NEUTRAL_CATEGORIES = new Set(['Content Delivery', 'Online Payment', 'Federated Login', 'SSO', 'Badge']);
+
+/**
+ * Consent management platforms: the cookie banner itself. Loading one is how a Site asks for consent,
+ * so it is never evidence of tracking (Tracker Radar lists some of them without a category).
+ */
+const CONSENT_PLATFORM_HOSTS = new Set([
+  'privacy-center.org', // Didomi
+  'didomi.io',
+  'cookielaw.org', // OneTrust
+  'onetrust.com',
+  'cookiebot.com',
+  'cookiebot.eu',
+  'usercentrics.eu',
+  'consentmanager.net',
+  'privacy-mgmt.com', // Sourcepoint
+  'sp-prod.net',
+  'cmp.quantcast.com',
+  'consent.trustarc.com',
+  'consensu.org', // IAB TCF CMP domains
+  'axept.io',
+  'termly.io',
+  'cookieyes.com',
+  'cdn-cookieyes.com',
+  'osano.com',
+  'cookie-script.com',
+  'cookiehub.net',
+  'iubenda.com',
+]);
+
+export function isConsentPlatform(host: string): boolean {
+  return hostSuffixes(host).some((s) => CONSENT_PLATFORM_HOSTS.has(s));
+}
+
+/** Query parameters that carry a per-person identifier (GA client id, Meta browser/click ids, user ids). */
+const IDENTIFIER_PARAMS = ['cid', 'uid', 'user_id', '_gid', 'fbp', '_fbp', 'fbc', '_fbc'];
+
+/** Cookies that store a consent choice or anti-abuse token, not an identity. */
+const NON_IDENTIFIER_COOKIES =
+  /^(euconsent(-v2)?|addtl_consent|usprivacy|didomi_.*|OptanonConsent|OptanonAlertBoxClosed|CookieConsent|__cmpconsent.*|__cmpcc.*|SOCS|CONSENT|AEC|GCLB|AMP_TEST)$/i;
 
 type Action = 'track' | 'embed' | 'ignore';
 
@@ -63,13 +102,17 @@ export function classifyRequest(data: TrackerData, rawUrl: string, ctx: RequestC
 
   const match = findTracker(data, url.hostname);
   if (!match) return NONE;
+  if (isConsentPlatform(url.hostname) || isConsentPlatform(match.domain)) return { observations: [], action: 'ignore', company: match.entry.e };
   // Not a third party when the Site belongs to the same company (Google Analytics on google.com).
   if (!match.cloaked && siteOf(url.hostname) === ctx.site) return NONE;
   const siteCompany = companyOfHost(data, ctx.site);
   if (siteCompany && siteCompany === match.entry.e) return NONE;
 
-  const target = url.hostname + url.pathname + url.search;
-  const action = match.cloaked ? 'track' : actionFor(match.entry, target);
+  // A disguised subdomain is judged by what it points to: a tracker is tracking, a CDN or login host is not.
+  const targetHost = match.cloaked ? (data.cnames[url.hostname.toLowerCase()] ?? match.domain) : url.hostname;
+  const target = targetHost + url.pathname + url.search;
+  const judged = actionFor(match.entry, target);
+  const action = match.cloaked && judged === 'embed' ? 'track' : judged;
   if (action === 'ignore') return { observations: [], action, company: match.entry.e };
 
   const company = match.entry.e;
@@ -81,11 +124,16 @@ export function classifyRequest(data: TrackerData, rawUrl: string, ctx: RequestC
     return { observations, action, company };
   }
 
+  // A request on its own (a script or pixel download) only shows the company was contacted: orange.
+  // It is red when it carries an identifier for the person.
   const consent = consentFromUrl(url);
+  const idParams = IDENTIFIER_PARAMS.filter((p) => isIdentifierValue(url.searchParams.get(p) ?? ''));
   if (consent && isAllDenied(consent)) {
     observations.push({ kind: 'cookieless-ping', company, level: 'orange', detail: `${detail} [${describeConsent(consent)}]` });
+  } else if (idParams.length > 0) {
+    observations.push({ kind: 'request', company, level: 'red', detail: `${detail} [identifier: ${idParams.join(', ')}]` });
   } else {
-    observations.push({ kind: 'request', company, level: 'red', detail });
+    observations.push({ kind: 'request', company, level: 'orange', detail });
   }
   if (consent && isAnyGranted(consent)) {
     observations.push({ kind: 'consent-claim', company, level: 'red', detail: describeConsent(consent) });
@@ -98,12 +146,24 @@ function isIdentifierValue(value: string): boolean {
   return value.length >= 8 && !/^(true|false|null|undefined|\d{1,7})$/i.test(value);
 }
 
+function isIdentifierCookie(name: string, value: string): boolean {
+  return !NON_IDENTIFIER_COOKIES.test(name) && isIdentifierValue(value);
+}
+
+function cookieLevel(request: RequestClassification): Observation['level'] | null {
+  if (!request.company) return null;
+  if (request.action === 'track') return 'red';
+  if (request.action === 'embed') return 'orange';
+  return null;
+}
+
 /**
  * A Set-Cookie response header on a request already classified by classifyRequest.
  * Returns null for deletions, non-identifier values, and requests that are not tracking or embeds.
  */
 export function classifySetCookie(header: string, request: RequestClassification, now: number): Observation | null {
-  if (!request.company || (request.action !== 'track' && request.action !== 'embed')) return null;
+  const level = cookieLevel(request);
+  if (!level) return null;
   const [pair, ...attrs] = header.split(';');
   const eq = pair.indexOf('=');
   if (eq <= 0) return null;
@@ -114,20 +174,38 @@ export function classifySetCookie(header: string, request: RequestClassification
     if (/^max-age$/i.test(k) && Number(v) <= 0) return null;
     if (/^expires$/i.test(k) && Date.parse(v) < now) return null;
   }
-  if (!isIdentifierValue(value)) return null;
+  if (!isIdentifierCookie(name, value)) return null;
   const domain = attrs.map((a) => a.trim()).find((a) => /^domain=/i.test(a))?.slice(7);
   return {
     kind: 'cookie',
-    company: request.company,
-    level: request.action === 'track' ? 'red' : 'orange',
+    company: request.company!,
+    level,
     detail: `${name}${domain ? ` (${domain.replace(/^\./, '')})` : ''}`,
   };
+}
+
+/**
+ * The Cookie request header the browser sends with a request already classified by classifyRequest:
+ * identifier cookies stored earlier (e.g. on another site) that let the company recognize the person.
+ */
+export function classifyCookieHeader(header: string, request: RequestClassification, host: string): Observation[] {
+  const level = cookieLevel(request);
+  if (!level) return [];
+  const out: Observation[] = [];
+  for (const pair of header.split(';')) {
+    const eq = pair.indexOf('=');
+    if (eq <= 0) continue;
+    const name = pair.slice(0, eq).trim();
+    if (!isIdentifierCookie(name, pair.slice(eq + 1).trim())) continue;
+    out.push({ kind: 'cookie', company: request.company!, level, detail: `${name} (sent to ${host})` });
+  }
+  return out;
 }
 
 /** A cookie stored on the Site's own domain, written by a known tracker script. */
 export function classifyFirstPartyCookie(name: string, value: string): Observation | null {
   const company = firstPartyCookieCompany(name);
-  if (!company || !isIdentifierValue(value)) return null;
+  if (!company || !isIdentifierCookie(name, value)) return null;
   return { kind: 'cookie', company, level: 'red', detail: name };
 }
 

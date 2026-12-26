@@ -5,7 +5,7 @@ Shows people which companies track them on each website, whatever they answered 
 ## Observation
 
 **Site**:
-The registrable domain the user is visiting (e.g. `lemonde.fr`); the unit of history and of complaints.
+The registrable domain the user is visiting (e.g. `lemonde.fr`); the unit of complaints.
 _Avoid_: page, website, origin
 
 **Visit**:
@@ -49,6 +49,10 @@ A request a Site sends to a Tracking Company while its own Consent Claim says th
 
 **Fingerprinting**:
 Reading device characteristics to recognize the user without cookies.
+
+**History**:
+The Visits with Findings, and the cookies not tied to a Visit, that Cookie Watch keeps on the user's computer for a limited time. A Site missing from it is not proof that the Site did not track the user.
+_Avoid_: log, browsing history
 
 ## Judgement
 

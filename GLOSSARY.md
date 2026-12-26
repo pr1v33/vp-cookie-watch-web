@@ -40,6 +40,10 @@ _Avoid_: shared cookie
 An identifier cookie a Tracking Company asked the browser to store, without confirmation that the browser kept it.
 _Avoid_: blocked cookie
 
+**Unattributed Activity**:
+Contact with a Tracking Company that cannot be tied to a Site with certainty. It is never a Finding, and only shows that the picture may be incomplete.
+_Avoid_: uncertain finding, possible tracking
+
 **Consent Claim**:
 What a Site tells a Tracking Company about the user's consent (e.g. "advertising storage granted").
 _Avoid_: consent state, consent signal

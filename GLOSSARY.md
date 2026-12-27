@@ -55,7 +55,7 @@ A request a Site sends to a Tracking Company while its own Consent Claim says th
 Reading device characteristics to recognize the user without cookies.
 
 **History**:
-The Visits with Findings, and the cookies not tied to a Visit, that Cookie Watch keeps on the user's computer for a limited time. A Site missing from it is not proof that the Site did not track the user.
+The Visits with Findings or a choice noted by the user, and the cookies not tied to a Visit, that Cookie Watch keeps on the user's computer for a limited time. A Site missing from it is not proof that the Site did not track the user.
 _Avoid_: log, browsing history
 
 ## Judgement
@@ -67,8 +67,12 @@ _Avoid_: score, rating
 ## Complaining
 
 **Visit Statement**:
-The user's own account of the cookie banner on a Site: whether one was shown, what they chose, whether refusing was as easy as accepting, and when they chose. Splits the Findings into before and after the choice.
+The user's own account of the cookie banner on a Site: whether one was shown, what they chose, whether refusing was as easy as accepting, and the Choice Window. It decides which Findings can be called before or after the choice.
 _Avoid_: refusal statement, consent statement
+
+**Choice Window**:
+The period in which the user says they made their choice, as precisely as they can give it. A Finding is before or after the choice only if it was seen clearly outside this window.
+_Avoid_: choice time, refusal time
 
 **Jurisdiction**:
 The legal framework a complaint is made under (EU GDPR, Québec Loi 25, Canada PIPEDA).

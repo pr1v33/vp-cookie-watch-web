@@ -4,11 +4,11 @@
  * Not legal advice: the letters ask questions and invoke rights, they do not assert a breach.
  */
 import type { JurisdictionId } from '../../storage/history';
+import type { BannerChoice } from '../../core/types';
 
 export type LetterLang = 'fr' | 'en';
 
 export type BannerSeen = 'yes' | 'no' | 'unknown';
-export type BannerChoice = 'refused-all' | 'refused-some' | 'accepted' | 'ignored';
 /** easy: a refuse button next to "accept"; settings-only: refusing needed the settings; none: no way to refuse. */
 export type RefuseOption = 'easy' | 'settings-only' | 'none';
 
@@ -17,7 +17,7 @@ export interface VisitStatement {
   banner: BannerSeen;
   choice?: BannerChoice;
   refuseOption?: RefuseOption;
-  /** Human-readable time of the choice, when the user gave one. */
+  /** When the choice was made, ready to follow the site's name: "On 3 May 2026 at 10:05". */
   choiceAt?: string;
 }
 
@@ -28,7 +28,7 @@ export interface LetterInput {
   email: string;
   /** "Google (tracking cookie, data sent to its servers)", one per company. */
   companies: string[];
-  /** Companies seen before and after the user's choice, when a choice time is known. */
+  /** Companies clearly seen before and after the user's choice. What is too close to tell is in neither. */
   split?: { before: string[]; after: string[] };
   firstSeen: string;
   lastSeen: string;
@@ -83,7 +83,7 @@ interface Narrative {
 const en: Narrative = {
   period: (i) => (i.firstSeen === i.lastSeen ? `On ${i.firstSeen}` : `Between ${i.firstSeen} and ${i.lastSeen}`),
   lead: (i, cookies) => {
-    const when = i.statement.choiceAt ? `On ${i.statement.choiceAt}` : en.period(i);
+    const when = i.statement.choiceAt ?? en.period(i);
     switch (situationOf(i.statement)) {
       case 'no-banner':
         return `${en.period(i)}, while visiting ${i.site}, I was shown no cookie banner, notice or setting that let me choose whether to be tracked.`;
@@ -119,7 +119,7 @@ const en: Narrative = {
 const fr: Narrative = {
   period: (i) => (i.firstSeen === i.lastSeen ? `Le ${i.firstSeen}` : `Entre le ${i.firstSeen} et le ${i.lastSeen}`),
   lead: (i, cookies) => {
-    const when = i.statement.choiceAt ? `Le ${i.statement.choiceAt}` : fr.period(i);
+    const when = i.statement.choiceAt ?? fr.period(i);
     switch (situationOf(i.statement)) {
       case 'no-banner':
         return `${fr.period(i)}, en visitant ${i.site}, aucun bandeau, avis ni paramètre ne m'a permis de choisir si je voulais être suivi.`;
@@ -239,7 +239,7 @@ const LAWS: Record<JurisdictionId, Record<LetterLang, Law>> = {
       cookies: 'témoins (cookies) et autres technologies de suivi',
       law: "L'article 8.1 de la Loi sur la protection des renseignements personnels dans le secteur privé (RLRQ, c. P-39.1) exige que je sois informé au préalable du recours à une technologie permettant de m'identifier, de me localiser ou d'effectuer mon profilage, ainsi que des moyens offerts pour activer ces fonctions, qui doivent donc être désactivées par défaut. L'article 14 exige que mon consentement soit manifeste, libre, éclairé et donné à des fins spécifiques.",
       extra: {
-        'no-banner': "Or aucune information ni aucun moyen d'activer ou de refuser ces fonctions ne m'a été présenté, et elles étaient actives dès mon arrivée.",
+        'no-banner': "Or aucune information ni aucun moyen d'activer ou de refuser ces fonctions ne m'a été présenté.",
         ignored: 'Fermer un bandeau sans rien accepter ne constitue pas un consentement manifeste.',
       },
       hardToRefuse: "Un consentement n'est pas libre lorsque refuser est plus difficile qu'accepter.",
@@ -263,7 +263,7 @@ const LAWS: Record<JurisdictionId, Record<LetterLang, Law>> = {
       cookies: 'cookies and other tracking technologies',
       law: "Section 8.1 of Québec's Act respecting the protection of personal information in the private sector (CQLR, c. P-39.1) requires that I be informed beforehand of the use of any technology allowing me to be identified, located or profiled, and of the means offered to activate those functions, which must therefore be deactivated by default. Section 14 requires my consent to be manifest, free, enlightened and given for specific purposes.",
       extra: {
-        'no-banner': 'Yet no information, and no means to activate or refuse these functions, was presented to me, and they were active as soon as I arrived.',
+        'no-banner': 'Yet no information, and no means to activate or refuse these functions, was presented to me.',
         ignored: 'Closing a banner without accepting anything is not manifest consent.',
       },
       hardToRefuse: 'Consent is not free when refusing is harder than accepting.',
@@ -351,23 +351,23 @@ export function buildLetter(jurisdiction: JurisdictionId, lang: LetterLang, i: L
   const opening = [lead, hardToRefuse(i.statement) && n.refuseOption[i.statement.refuseOption as 'settings-only' | 'none']].filter(Boolean).join(' ');
   if (opening) body.push(opening);
 
-  // Before / after the choice, when the user gave its time and there is something to contrast.
-  const afterKey = situation === 'refused' || situation === 'ignored' ? situation : null;
-  const split = i.split && afterKey && (i.split.before.length > 0 || i.split.after.length > 0) ? i.split : null;
-  if (split && afterKey) {
-    if (split.before.length) body.push(n.before, split.before);
-    if (split.after.length) body.push(n.after[afterKey], split.after);
-  } else {
-    const nevertheless = situation === 'refused' || situation === 'ignored' || situation === 'no-banner';
-    body.push(n.all(i, nevertheless, !!lead), i.companies);
-  }
+  // The letter claims an order only for what was clearly seen on one side of the choice.
+  const { before = [], after = [] } = i.split ?? {};
+  const refusal = situation === 'refused' || situation === 'ignored' ? situation : null;
+  const afterRefusal = refusal !== null && after.length > 0;
+  if ((refusal || accepted) && before.length) body.push(n.before, before);
+  if (refusal && afterRefusal) body.push(n.after[refusal], after);
+  // Tracking before an acceptance is evidence too, but the withdrawal concerns everything recorded.
+  if (accepted || !refusal || (!before.length && !afterRefusal)) body.push(n.all(i, situation === 'no-banner', !!lead), i.companies);
 
-  body.push([law.law, law.extra[situation], hardToRefuse(i.statement) && law.hardToRefuse].filter(Boolean).join(' '));
+  // "After I refused" is only said when something was clearly seen after the refusal.
+  const claimed: Situation = situation === 'refused' && !afterRefusal ? 'banner' : situation;
+  body.push([law.law, law.extra[claimed], hardToRefuse(i.statement) && law.hardToRefuse].filter(Boolean).join(' '));
   body.push(law.intro, accepted ? law.withdrawAsk : law.asks[0], law.asks[1], law.asks[2], law.deadline);
 
   return {
     recipient: law.recipient(i.site),
-    subject: `${law.topic} ${i.site}${law.suffix[situation] ?? ''}${law.sep}${accepted ? law.withdrawal : ''}${law.request}`,
+    subject: `${law.topic} ${i.site}${law.suffix[claimed] ?? ''}${law.sep}${accepted ? law.withdrawal : ''}${law.request}`,
     body,
     closing: [law.closing, ...[i.name || '…', i.email].filter(Boolean)],
   };

@@ -51,16 +51,13 @@
     "message": "Vous pistent"
   },
   "pageNote": {
-    "message": "Vu depuis le chargement de cette page, plus les cookies de pistage déjà enregistrés pour ce site."
+    "message": "Vu pendant cette visite, plus les cookies de pistage déjà stockés pour ce site."
   },
   "kind_request": {
     "message": "Reçoit des données de votre navigateur"
   },
   "kind_embed": {
     "message": "Contenu intégré"
-  },
-  "kind_cookie": {
-    "message": "Cookie de pistage"
   },
   "kind_consent_claim": {
     "message": "Informé que vous avez consenti"
@@ -81,7 +78,7 @@
     "message": "Cookie Watch : historique des sites"
   },
   "dashIntro": {
-    "message": "Chaque site visité et les entreprises vues en train de vous pister. Conservé uniquement sur cet ordinateur pendant $1 jours."
+    "message": "Sites où des entreprises ont été vues en train de vous pister, ou ont pu le faire. Les sites où rien n'a été vu ne sont pas enregistrés. Conservé uniquement sur cet ordinateur pendant $1 jours."
   },
   "filterAll": {
     "message": "Toutes les entreprises"
@@ -96,7 +93,7 @@
     "message": "Entreprises"
   },
   "colLastSeen": {
-    "message": "Dernière visite"
+    "message": "Vu pour la dernière fois"
   },
   "buildKit": {
     "message": "Préparer une plainte pour les sites sélectionnés"
@@ -222,12 +219,141 @@
     "message": "Il n'y avait aucun moyen de refuser"
   },
   "choiceAt": {
-    "message": "Quand avez-vous fait ce choix ? (facultatif)"
+    "message": "Quand avez-vous fait ce choix ?"
   },
   "choiceAtHint": {
-    "message": "Avec une heure, la lettre distingue ce qui a été enregistré avant et après votre choix. Laissez vide en cas de doute."
+    "message": "La lettre ne dit « après mon choix » que pour ce qui a clairement été vu après le moment indiqué."
   },
   "splitSummary": {
-    "message": "Entreprises enregistrées avant votre choix : $1. Après : $2."
+    "message": "Entreprises clairement vues avant votre choix : $1. Après : $2."
+  },
+  "badgeUnsure": {
+    "message": "Rien vu pour l'instant, mais tout n'a pas pu être observé"
+  },
+  "verdictGreenPartial": {
+    "message": "Aucun pistage vu pour l'instant, mais cette visite n'a pas été observée depuis le début"
+  },
+  "verdictGreenUnattributed": {
+    "message": "Aucun pistage n'a pu être rattaché à ce site, mais une activité a été vue"
+  },
+  "partialNote": {
+    "message": "Cookie Watch a commencé à observer à $1, après l'ouverture de cette page. Ce qui s'est passé avant a été manqué."
+  },
+  "reloadToWatch": {
+    "message": "Recharger pour observer depuis le début"
+  },
+  "reloadWarning": {
+    "message": "Recharger peut effacer ce que vous avez saisi sur la page."
+  },
+  "unattributedNote": {
+    "message": "Une activité de pistage n'a pas pu être rattachée à un site avec certitude. Elle vient peut-être de celui-ci : cette liste peut donc être incomplète."
+  },
+  "droppedNote": {
+    "message": "Cette visite contenait trop de preuves : certaines n'ont pas été conservées."
+  },
+  "saveFailedNote": {
+    "message": "Cookie Watch n'arrive pas à enregistrer les preuves, peut-être parce que le disque est plein. Il réessaie. Si vous fermez le navigateur avant que cela fonctionne, elles seront perdues."
+  },
+  "legacyNote": {
+    "message": "Votre ancien historique a été effacé par cette mise à jour. Il ne distinguait pas un cookie simplement stocké d'un cookie utilisé, et certaines preuves étaient classées sous le mauvais site."
+  },
+  "ok": {
+    "message": "OK"
+  },
+  "noteChoiceTitle": {
+    "message": "Vous venez de répondre au bandeau de cookies ?"
+  },
+  "noteChoiceHint": {
+    "message": "Notez-le maintenant : une plainte pourra alors indiquer ce qui a été vu après votre choix."
+  },
+  "notedRefusedAll": {
+    "message": "Vous avez tout refusé"
+  },
+  "notedRefusedSome": {
+    "message": "Vous avez refusé les cookies non nécessaires"
+  },
+  "notedIgnored": {
+    "message": "Vous avez fermé ou ignoré le bandeau"
+  },
+  "notedAccepted": {
+    "message": "Vous avez accepté"
+  },
+  "whenLastMinute": {
+    "message": "J'ai fait ce choix dans la dernière minute"
+  },
+  "whenMinute": {
+    "message": "Plus tôt, à :"
+  },
+  "saveChoice": {
+    "message": "Enregistrer"
+  },
+  "cancel": {
+    "message": "Annuler"
+  },
+  "correct": {
+    "message": "Corriger"
+  },
+  "remove": {
+    "message": "Supprimer"
+  },
+  "noteAnother": {
+    "message": "J'ai changé mon choix"
+  },
+  "choiceOutside": {
+    "message": "Choisissez une heure pendant cette visite."
+  },
+  "historyPartial": {
+    "message": "Certaines visites n'ont pas été observées depuis le début"
+  },
+  "historyDropped": {
+    "message": "Certaines preuves n'ont pas été conservées"
+  },
+  "choiceNotedPill": {
+    "message": "Choix noté"
+  },
+  "whenDontKnow": {
+    "message": "Je ne m'en souviens pas"
+  },
+  "whenNoted": {
+    "message": "Noté : $1, $2"
+  },
+  "whenVisit": {
+    "message": "Pendant ma visite du $1"
+  },
+  "whenBefore": {
+    "message": "Avant les visites listées ici"
+  },
+  "whenMinuteOptional": {
+    "message": "À quelle heure ? (facultatif)"
+  },
+  "whenDate": {
+    "message": "À quelle date ?"
+  },
+  "stillHeld": {
+    "message": "Depuis, je n'ai ni changé mon choix ni effacé les cookies de ce site"
+  },
+  "stillHeldHint": {
+    "message": "Cochez seulement si vous en êtes sûr. Les visites suivantes comptent alors comme après votre choix."
+  },
+  "kind_stored_cookie": {
+    "message": "Cookie de pistage présent"
+  },
+  "kind_written_cookie": {
+    "message": "Cookie de pistage écrit"
+  },
+  "kind_sent_cookie": {
+    "message": "Cookie de pistage envoyé à l'entreprise"
+  },
+  "kind_attempted_cookie": {
+    "message": "A tenté de déposer un cookie de pistage"
+  },
+  "copyLetter": {
+    "message": "Copier la lettre et l'annexe"
+  },
+  "copied": {
+    "message": "Copié"
+  },
+  "copyFailed": {
+    "message": "Copie impossible"
   }
 }

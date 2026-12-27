@@ -7,3 +7,4 @@ td.site { font-weight: 600; white-space: nowrap; }
 td.when { white-space: nowrap; color: var(--muted); }
 footer { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 16px; }
 footer h2 { font-size: 14px; }
+.small { font-size: 12px; }

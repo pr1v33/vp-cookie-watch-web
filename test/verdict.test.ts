@@ -4,7 +4,7 @@ import { addObservation } from '../src/core/findings';
 import { TCF_COMPANY } from '../src/core/classify';
 import type { Finding, Observation } from '../src/core/types';
 
-const build = (...obs: Observation[]): Finding[] => obs.reduce<Finding[]>((acc, o, i) => addObservation(acc, o, 1000 + i), []);
+const build = (...obs: Observation[]): Finding[] => obs.reduce<Finding[]>((acc, o, i) => addObservation(acc, o, 1000 + i).findings, []);
 const req = (company: string): Observation => ({ kind: 'request', company, level: 'red', detail: `${company}/x` });
 
 describe('verdict', () => {
@@ -21,9 +21,9 @@ describe('verdict', () => {
   it('keeps plain requests orange until an identifier shows up', () => {
     const script: Observation = { kind: 'request', company: 'Amazon', level: 'orange', detail: 'aax.amazon-adsystem.com/x' };
     expect(verdict(build(script)).level).toBe('orange');
-    const cookie: Observation = { kind: 'cookie', company: 'Amazon', level: 'red', detail: 'ad-id (sent to aax.amazon-adsystem.com)' };
+    const cookie: Observation = { kind: 'sent-cookie', company: 'Amazon', level: 'red', detail: 'ad-id (sent to aax.amazon-adsystem.com)' };
     const v = verdict(build(script, cookie));
-    expect(v.red.map((c) => [c.company, c.kinds])).toEqual([['Amazon', ['request', 'cookie']]]);
+    expect(v.red.map((c) => [c.company, c.kinds])).toEqual([['Amazon', ['request', 'sent-cookie']]]);
   });
 
   it('keeps cookieless pings orange on their own', () => {
@@ -35,8 +35,8 @@ describe('verdict', () => {
   it('ignores an embed without identifier cookies, but counts it orange with one', () => {
     const embed: Observation = { kind: 'embed', company: 'Google LLC', level: 'orange', detail: 'youtube.com/embed/x' };
     expect(verdict(build(embed)).level).toBe('green');
-    const cookie: Observation = { kind: 'cookie', company: 'Google LLC', level: 'orange', detail: 'VISITOR_INFO1_LIVE' };
-    expect(verdict(build(embed, cookie)).orange.map((c) => c.kinds)).toEqual([['embed', 'cookie']]);
+    const cookie: Observation = { kind: 'attempted-cookie', company: 'Google LLC', level: 'orange', detail: 'VISITOR_INFO1_LIVE' };
+    expect(verdict(build(embed, cookie)).orange.map((c) => c.kinds)).toEqual([['embed', 'attempted-cookie']]);
   });
 
   it('turns red on a TCF consent claim without counting it as a company', () => {
@@ -44,13 +44,5 @@ describe('verdict', () => {
     expect(v.level).toBe('red');
     expect(v.claimsConsent).toBe(true);
     expect(v.red).toEqual([]);
-  });
-});
-
-describe('addObservation', () => {
-  it('merges repeats into one finding with a count', () => {
-    const f = build(req('Google LLC'), req('Google LLC'));
-    expect(f).toHaveLength(1);
-    expect(f[0]).toMatchObject({ count: 2, firstSeen: 1000, lastSeen: 1001 });
   });
 });

@@ -4,6 +4,7 @@
   "short_name": "Cookie Watch",
   "description": "__MSG_extDescription__",
   "version": "0.1.0",
+  "minimum_chrome_version": "120",
   "default_locale": "en",
   "icons": {
     "16": "icons/icon-16.png",
@@ -22,7 +23,7 @@
     "service_worker": "src/background/service-worker.ts",
     "type": "module"
   },
-  "permissions": ["webRequest", "cookies", "storage", "tabs"],
+  "permissions": ["webRequest", "webNavigation", "cookies", "storage", "unlimitedStorage", "tabs"],
   "host_permissions": ["<all_urls>"],
   "content_scripts": [
     {

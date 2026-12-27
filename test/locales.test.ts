@@ -28,7 +28,7 @@ describe('locales', () => {
     for (const m of code.matchAll(/(?:\bt\(|getMessage\()['"]([A-Za-z_]\w*)['"]/g)) used.add(m[1]);
     for (const m of code.matchAll(/data-i18n="(\w+)"/g)) used.add(m[1]);
     for (const m of code.matchAll(/__MSG_(\w+)__/g)) used.add(m[1]);
-    for (const kind of ['request', 'embed', 'cookie', 'consent_claim', 'cookieless_ping', 'fingerprinting']) used.add(`kind_${kind}`);
+    for (const kind of ['request', 'embed', 'stored_cookie', 'written_cookie', 'sent_cookie', 'attempted_cookie', 'consent_claim', 'cookieless_ping', 'fingerprinting']) used.add(`kind_${kind}`);
     const missing = [...used].filter((k) => !(k in en));
     expect(missing).toEqual([]);
   });

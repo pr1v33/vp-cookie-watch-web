@@ -3,6 +3,7 @@ import { siteOf } from './site';
 import { findTracker, companyOfHost, hostSuffixes, type TrackerData, type TrackerEntry } from './tracker-data';
 import { consentFromUrl, consentFromDataLayer, describeConsent, isAllDenied, isAnyGranted } from './consent';
 import { firstPartyCookieCompany } from './first-party-cookies';
+import type { CookieAttempt } from './cookie-attempts';
 import type { Observation } from './types';
 
 /** Company key used for consent claims made through the IAB TCF (not one company, but every ad vendor). */
@@ -158,10 +159,11 @@ function cookieLevel(request: RequestClassification): Observation['level'] | nul
 }
 
 /**
- * A Set-Cookie response header on a request already classified by classifyRequest.
+ * A Set-Cookie response header on a request already classified by classifyRequest: an Attempted Cookie,
+ * since the browser may refuse to keep it.
  * Returns null for deletions, non-identifier values, and requests that are not tracking or embeds.
  */
-export function classifySetCookie(header: string, request: RequestClassification, now: number): Observation | null {
+export function classifySetCookie(header: string, request: RequestClassification, host: string, now: number): CookieAttempt | null {
   const level = cookieLevel(request);
   if (!level) return null;
   const [pair, ...attrs] = header.split(';');
@@ -175,38 +177,44 @@ export function classifySetCookie(header: string, request: RequestClassification
     if (/^expires$/i.test(k) && Date.parse(v) < now) return null;
   }
   if (!isIdentifierCookie(name, value)) return null;
-  const domain = attrs.map((a) => a.trim()).find((a) => /^domain=/i.test(a))?.slice(7);
+  const domain = attrs.map((a) => a.trim()).find((a) => /^domain=/i.test(a))?.slice(7).replace(/^\./, '');
   return {
-    kind: 'cookie',
-    company: request.company!,
-    level,
-    detail: `${name}${domain ? ` (${domain.replace(/^\./, '')})` : ''}`,
+    observation: { kind: 'attempted-cookie', company: request.company!, level: 'orange', detail: `${name} (${domain || host})` },
+    confirmedLevel: level,
+    name,
+    value,
+    host: domain || host,
   };
 }
 
 /**
  * The Cookie request header the browser sends with a request already classified by classifyRequest:
- * identifier cookies stored earlier (e.g. on another site) that let the company recognize the person.
+ * Sent Cookies that let the company recognize the person.
  */
-export function classifyCookieHeader(header: string, request: RequestClassification, host: string): Observation[] {
+export function classifyCookieHeader(
+  header: string,
+  request: RequestClassification,
+  host: string,
+): { observation: Observation; name: string; value: string }[] {
   const level = cookieLevel(request);
   if (!level) return [];
-  const out: Observation[] = [];
+  const out: { observation: Observation; name: string; value: string }[] = [];
   for (const pair of header.split(';')) {
     const eq = pair.indexOf('=');
     if (eq <= 0) continue;
     const name = pair.slice(0, eq).trim();
-    if (!isIdentifierCookie(name, pair.slice(eq + 1).trim())) continue;
-    out.push({ kind: 'cookie', company: request.company!, level, detail: `${name} (sent to ${host})` });
+    const value = pair.slice(eq + 1).trim();
+    if (!isIdentifierCookie(name, value)) continue;
+    out.push({ observation: { kind: 'sent-cookie', company: request.company!, level, detail: `${name} (sent to ${host})` }, name, value });
   }
   return out;
 }
 
-/** A cookie stored on the Site's own domain, written by a known tracker script. */
-export function classifyFirstPartyCookie(name: string, value: string): Observation | null {
+/** A known tracking cookie on the Site's own domain: just present (orange), or reported written (red). */
+export function classifyFirstPartyCookie(name: string, value: string, kind: 'stored-cookie' | 'written-cookie'): Observation | null {
   const company = firstPartyCookieCompany(name);
   if (!company || !isIdentifierCookie(name, value)) return null;
-  return { kind: 'cookie', company, level: 'red', detail: name };
+  return { kind, company, level: kind === 'written-cookie' ? 'red' : 'orange', detail: name };
 }
 
 /** Consent declared by the page itself through gtag()/dataLayer. Only a "granted" claim is a Finding. */

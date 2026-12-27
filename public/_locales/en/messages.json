@@ -51,16 +51,13 @@
     "message": "Tracking you"
   },
   "pageNote": {
-    "message": "Seen since this page loaded, plus tracking cookies already stored for this site."
+    "message": "Seen during this visit, plus tracking cookies already stored for this site."
   },
   "kind_request": {
     "message": "Receives data from your browser"
   },
   "kind_embed": {
     "message": "Embedded content"
-  },
-  "kind_cookie": {
-    "message": "Tracking cookie"
   },
   "kind_consent_claim": {
     "message": "Told that you consented"
@@ -81,7 +78,7 @@
     "message": "Cookie Watch: sites history"
   },
   "dashIntro": {
-    "message": "Every site you visited and the companies seen tracking you there. Kept only on this computer for $1 days."
+    "message": "Sites where companies were seen tracking you, or may have been. Sites where nothing was seen are not recorded. Kept only on this computer for $1 days."
   },
   "filterAll": {
     "message": "All companies"
@@ -96,7 +93,7 @@
     "message": "Companies"
   },
   "colLastSeen": {
-    "message": "Last visit"
+    "message": "Last seen"
   },
   "buildKit": {
     "message": "Build a complaint for the selected sites"
@@ -222,12 +219,141 @@
     "message": "There was no way to refuse"
   },
   "choiceAt": {
-    "message": "When did you choose? (optional)"
+    "message": "When did you choose?"
   },
   "choiceAtHint": {
-    "message": "With a time, the letter separates what was recorded before and after your choice. Leave empty if unsure."
+    "message": "The letter only says \"after my choice\" for what was clearly seen after the time you give."
   },
   "splitSummary": {
-    "message": "Companies recorded before your choice: $1. After: $2."
+    "message": "Companies clearly seen before your choice: $1. After: $2."
+  },
+  "badgeUnsure": {
+    "message": "Nothing seen so far, but not everything could be watched"
+  },
+  "verdictGreenPartial": {
+    "message": "No tracking seen so far, but this visit was not watched from the start"
+  },
+  "verdictGreenUnattributed": {
+    "message": "No tracking could be tied to this site, but some was seen"
+  },
+  "partialNote": {
+    "message": "Cookie Watch started watching at $1, after this page had opened. Anything before that was missed."
+  },
+  "reloadToWatch": {
+    "message": "Reload to watch from the start"
+  },
+  "reloadWarning": {
+    "message": "Reloading may clear what you typed on the page."
+  },
+  "unattributedNote": {
+    "message": "Some tracking activity could not be tied to a site with certainty. It may come from this one, so this list may be incomplete."
+  },
+  "droppedNote": {
+    "message": "This visit had too much evidence: some was not kept."
+  },
+  "saveFailedNote": {
+    "message": "Cookie Watch cannot save evidence right now, perhaps because the disk is full. It keeps trying. If you close the browser before it works, the evidence will be lost."
+  },
+  "legacyNote": {
+    "message": "Your earlier history was erased by this update. It could not tell a cookie that was only stored from one that was used, and some evidence was filed under the wrong site."
+  },
+  "ok": {
+    "message": "OK"
+  },
+  "noteChoiceTitle": {
+    "message": "Did you just answer the cookie banner?"
+  },
+  "noteChoiceHint": {
+    "message": "Note it now: a complaint can then say what was seen after your choice."
+  },
+  "notedRefusedAll": {
+    "message": "You refused everything"
+  },
+  "notedRefusedSome": {
+    "message": "You refused the non-essential cookies"
+  },
+  "notedIgnored": {
+    "message": "You closed or ignored the banner"
+  },
+  "notedAccepted": {
+    "message": "You accepted"
+  },
+  "whenLastMinute": {
+    "message": "I made my choice in the last minute"
+  },
+  "whenMinute": {
+    "message": "Earlier, at:"
+  },
+  "saveChoice": {
+    "message": "Save"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "correct": {
+    "message": "Correct"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "noteAnother": {
+    "message": "I changed my choice"
+  },
+  "choiceOutside": {
+    "message": "Pick a time during this visit."
+  },
+  "historyPartial": {
+    "message": "Some visits were not watched from the start"
+  },
+  "historyDropped": {
+    "message": "Some evidence was not kept"
+  },
+  "choiceNotedPill": {
+    "message": "Choice noted"
+  },
+  "whenDontKnow": {
+    "message": "I don't remember"
+  },
+  "whenNoted": {
+    "message": "Noted: $1, $2"
+  },
+  "whenVisit": {
+    "message": "During my visit of $1"
+  },
+  "whenBefore": {
+    "message": "Before the visits listed here"
+  },
+  "whenMinuteOptional": {
+    "message": "At what time? (optional)"
+  },
+  "whenDate": {
+    "message": "On what date?"
+  },
+  "stillHeld": {
+    "message": "Since then, I have not changed my choice or cleared this site's cookies"
+  },
+  "stillHeldHint": {
+    "message": "Tick this only if you are sure. Later visits then count as after your choice."
+  },
+  "kind_stored_cookie": {
+    "message": "Tracking cookie present"
+  },
+  "kind_written_cookie": {
+    "message": "Tracking cookie written"
+  },
+  "kind_sent_cookie": {
+    "message": "Tracking cookie sent to the company"
+  },
+  "kind_attempted_cookie": {
+    "message": "Tried to set a tracking cookie"
+  },
+  "copyLetter": {
+    "message": "Copy letter and appendix"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "copyFailed": {
+    "message": "Could not copy"
   }
 }

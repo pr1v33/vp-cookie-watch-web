@@ -1,6 +1,7 @@
-import { verdict } from '../../core/verdict';
-import { listSites, eraseSites, getSettings, type SiteRecord } from '../../storage/history';
+import type { PageMessage } from '../../background/messages';
+import { listSites, getSettings, siteVerdict, type SiteRecord } from '../../storage/history';
 import { el, t, displayCompany, formatTime, localizePage, data } from '../shared/ui';
+import { notices } from '../shared/notices';
 
 const rows = document.getElementById('rows')!;
 const filter = document.getElementById('filter') as HTMLSelectElement;
@@ -10,10 +11,13 @@ const eraseSelected = document.getElementById('erase-selected') as HTMLButtonEle
 const selected = new Set<string>();
 let records: SiteRecord[] = [];
 
+const hasChoice = (r: SiteRecord) => r.visits.some((v) => v.choices.length > 0);
+
 async function load() {
-  records = (await listSites()).filter((r) => verdict(r.findings).level !== 'green');
+  document.getElementById('notices')!.replaceChildren(...(await notices()));
+  records = (await listSites()).filter((r) => siteVerdict(r).level !== 'green' || hasChoice(r));
   const companies = new Map<string, number>();
-  for (const r of records) for (const c of verdict(r.findings).red) companies.set(c.company, (companies.get(c.company) ?? 0) + 1);
+  for (const r of records) for (const c of siteVerdict(r).red) companies.set(c.company, (companies.get(c.company) ?? 0) + 1);
 
   const current = filter.value;
   filter.replaceChildren(
@@ -28,10 +32,10 @@ async function load() {
 
 function render() {
   const company = filter.value;
-  const shown = records.filter((r) => !company || r.findings.some((f) => f.company === company && f.level === 'red'));
+  const shown = records.filter((r) => !company || siteVerdict(r).red.some((c) => c.company === company));
   rows.replaceChildren(
     ...shown.map((r) => {
-      const v = verdict(r.findings);
+      const v = siteVerdict(r);
       const box = el('input', { type: 'checkbox', checked: selected.has(r.site), 'aria-label': r.site });
       box.onchange = () => {
         if (box.checked) selected.add(r.site);
@@ -49,6 +53,9 @@ function render() {
           ...v.red.map((c) => el('span', { class: 'pill red' }, displayCompany(c.company))),
           ...v.orange.map((c) => el('span', { class: 'pill orange' }, displayCompany(c.company))),
           v.red.length === 0 && v.claimsConsent ? el('span', { class: 'pill red' }, t('kind_consent_claim')) : null,
+          hasChoice(r) && el('span', { class: 'pill grey' }, t('choiceNotedPill')),
+          r.visits.some((x) => x.partlyObserved) && el('div', { class: 'muted small' }, t('historyPartial')),
+          r.visits.some((x) => x.evidenceDropped) && el('div', { class: 'muted small' }, t('historyDropped')),
         ),
         el('td', { class: 'when' }, formatTime(r.lastSeen)),
       );
@@ -75,15 +82,18 @@ kitButton.onclick = () => {
   const sites = [...selected].join(',');
   location.href = chrome.runtime.getURL(`src/ui/complaint/index.html?sites=${encodeURIComponent(sites)}`);
 };
+/** The service worker erases, so that a visit in progress cannot bring the evidence back. */
+const erase = (sites?: string[]) => chrome.runtime.sendMessage({ type: 'erase', sites } satisfies PageMessage);
+
 eraseSelected.onclick = async () => {
   if (!confirm(t('eraseConfirm'))) return;
-  await eraseSites([...selected]);
+  await erase([...selected]);
   selected.clear();
   await load();
 };
 document.getElementById('erase-all')!.onclick = async () => {
   if (!confirm(t('eraseConfirm'))) return;
-  await eraseSites();
+  await erase();
   selected.clear();
   await load();
 };
@@ -91,5 +101,10 @@ document.getElementById('erase-all')!.onclick = async () => {
 localizePage();
 void getSettings().then((s) => (document.getElementById('intro')!.textContent = t('dashIntro', s.retentionDays)));
 document.getElementById('about')!.textContent = t('about', data.source.builtAt ?? '?');
-chrome.storage.onChanged.addListener((_, area) => area === 'local' && void load());
+let reload: ReturnType<typeof setTimeout> | undefined;
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' && !('saveFailed' in changes)) return;
+  clearTimeout(reload);
+  reload = setTimeout(() => void load(), 300);
+});
 void load();
